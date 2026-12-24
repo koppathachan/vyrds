@@ -19,40 +19,40 @@
 
 ## 4. The referee
 
-- [ ] 4.1 Add `crates/server` (package `vyrds-server`) with its workspace dependencies
-- [ ] 4.2 Add the `referee` module with no I/O: the stored game record, signature checks, opening a game from given random bytes, joining, judging a move with the move-number rule, the knock decision, and the view for a seat
-- [ ] 4.3 Add the refusal mapping: every refusal of the rules crate to its `MoveRefusalReason`, word, cell and sentence
-- [ ] 4.4 Test `seat-keys/every-seat-request-is-signed-by-the-seats-key` and `seat-keys/joining-proves-the-key` on the referee
-- [ ] 4.5 Test `game-server/a-seat-is-joined-with-the-join-secret`, `the-server-referees-every-move`, `a-move-names-the-move-number-it-follows` and `a-seat-sees-its-own-rack-and-never-anothers` on the referee
-- [ ] 4.6 Add the purity test: scan `crates/server/src/referee` for the store, the network, the clock and tokio
+- [x] 4.1 Add `crates/server` (package `vyrds-server`) with its workspace dependencies
+- [x] 4.2 Add the `referee` module with no I/O: the stored game record, signature checks, opening a game from given random bytes, joining, judging a move with the move-number rule, the knock decision, and the view for a seat
+- [x] 4.3 Add the refusal mapping: every refusal of the rules crate to its `MoveRefusalReason`, word, cell and sentence
+- [x] 4.4 Test `seat-keys/every-seat-request-is-signed-by-the-seats-key` and `seat-keys/joining-proves-the-key` on the referee
+- [x] 4.5 Test `game-server/a-seat-is-joined-with-the-join-secret`, `the-server-referees-every-move`, `a-move-names-the-move-number-it-follows` and `a-seat-sees-its-own-rack-and-never-anothers` on the referee
+- [x] 4.6 Add the purity test: scan `crates/server/src/referee` for the store, the network, the clock and tokio
 
 ## 5. The store
 
-- [ ] 5.1 Add the `store` module: the schema with its version, opening and creating the database, rulesets by hash, games, seats, moves and knock handles, and one transaction per change
-- [ ] 5.2 Test `seat-keys/the-server-has-no-accounts` (the schema scan, two games share nothing) and `server-config/the-server-keeps-its-data-in-its-own-folder`
-- [ ] 5.3 Test `game-server/creating-a-game-returns-its-id-and-a-join-secret` on the store and the referee: the secret is stored as its hash, the cap is kept
+- [x] 5.1 Add the `store` module: the schema with its version, opening and creating the database, rulesets by hash, games, seats, moves and knock handles, and one transaction per change
+- [x] 5.2 Test `seat-keys/the-server-has-no-accounts` (the schema scan, two games share nothing) and `server-config/the-server-keeps-its-data-in-its-own-folder`
+- [x] 5.3 Test `game-server/creating-a-game-returns-its-id-and-a-join-secret` on the store and the referee: the secret is stored as its hash, the cap is kept
 
 ## 6. Settings, TLS and the knock target
 
-- [ ] 6.1 Add the `config` module: the TOML settings with relative paths, unknown keys refused, and typed errors that name the file and the key
-- [ ] 6.2 Add `crates/server/vyrds-server.example.toml` with placeholders only, and test `server-config/the-server-reads-its-settings-from-a-file`
-- [ ] 6.3 Add the `dev_cert` module and command: a self-signed certificate and key for local names
-- [ ] 6.4 Add the `knock` module: the `KnockTarget` trait and `GrpcKnock`; add the recording double to `tests/support`
+- [x] 6.1 Add the `config` module: the TOML settings with relative paths, unknown keys refused, and typed errors that name the file and the key
+- [x] 6.2 Add `crates/server/vyrds-server.example.toml` with placeholders only, and test `server-config/the-server-reads-its-settings-from-a-file`
+- [x] 6.3 Add the `dev_cert` module and command: a self-signed certificate and key for local names
+- [x] 6.4 Add the `knock` module: the `KnockTarget` trait and `GrpcKnock`; add the recording double to `tests/support`
 
 ## 7. The service
 
-- [ ] 7.1 Add the `service` module: the tonic `GameService` over the referee and the store, status codes by design decision D8, random bytes from the operating system, and knocks sent as their own task after the change is stored
-- [ ] 7.2 Add the hub and `WatchGame`: the current view first, a view after every change, the end of the stream after an ended game
-- [ ] 7.3 Add `GetWordList` over the library of loaded lists
-- [ ] 7.4 Add `main`: `serve --config` with TLS, tracing set up once, a clean stop on a signal; and `dev-cert`
-- [ ] 7.5 Test, with no listener, the status codes of D8, `game-server/a-seat-can-follow-a-game`, `game-server/a-word-list-can-be-fetched-by-its-identity`, `game-server/a-game-replays-from-its-stored-seed-and-moves` (a second service on the same store, the outside replay, the pinned list, the missing list) and every scenario of `turn-knock` but the real target
-- [ ] 7.6 Test the three full-path flows, each once, with a real server in a temporary folder: two seats finish a game over TLS while one watches (also `server-config/the-server-speaks-only-tls`); a stop and a start in the middle of a game; the real knock target reaching a listening `KnockService`
+- [x] 7.1 Add the `service` module: the tonic `GameService` over the referee and the store, status codes by design decision D8, random bytes from the operating system, and knocks sent as their own task after the change is stored
+- [x] 7.2 Add the hub and `WatchGame`: the current view first, a view after every change, the end of the stream after an ended game
+- [x] 7.3 Add `GetWordList` over the library of loaded lists
+- [x] 7.4 Add `main`: `serve --config` with TLS, tracing set up once, a clean stop on a signal; and `dev-cert`
+- [x] 7.5 Test, with no listener, the status codes of D8, `game-server/a-seat-can-follow-a-game`, `game-server/a-word-list-can-be-fetched-by-its-identity`, `game-server/a-game-replays-from-its-stored-seed-and-moves` (a second service on the same store, the outside replay, the pinned list, the missing list) and every scenario of `turn-knock` but the real target
+- [x] 7.6 Test the three full-path flows, each once, with a real server in a temporary folder: two seats finish a game over TLS while one watches (also `server-config/the-server-speaks-only-tls`); a stop and a start in the middle of a game; the real knock target reaching a listening `KnockService`
 
 ## 8. Done
 
-- [ ] 8.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
-- [ ] 8.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone; `cargo tree` for the workspace lists no `openmls` and no `vyajena` crate
-- [ ] 8.3 `buf lint` passes
-- [ ] 8.4 Play a short game by hand against a local server with a script client
-- [ ] 8.5 `openspec validate vyrds-server --strict` passes
-- [ ] 8.6 Update `README.md`, `CLAUDE.md` (the arrow line) and `openspec/config.yaml`
+- [x] 8.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
+- [x] 8.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone; `cargo tree` for the workspace lists no `openmls` and no `vyajena` crate
+- [x] 8.3 `buf lint` passes
+- [x] 8.4 Play a short game by hand against a local server with a script client
+- [x] 8.5 `openspec validate vyrds-server --strict` passes
+- [x] 8.6 Update `README.md`, `CLAUDE.md` (the arrow line) and `openspec/config.yaml`

@@ -11,7 +11,8 @@ An English tile word game. This repo holds the rules engine and, later, the word
 - A player is an index, never an identity.
 - A game is the fold of its seed and its moves. An illegal move changes nothing.
 - The board layout, tile counts and tile points are data in `data/`. They reach the rules crate as plain values; parsing a file belongs in another crate.
-- Arrows point one way: `rules` ← `lexicon` ← `server` / `client` ← `bridge`. A lower layer never imports a higher one.
+- Arrows point one way: `rules` ← `lexicon` ← `proto` ← `server` / `client` ← `bridge`. A lower layer never imports a higher one. `ruleset-file` and `wordtool` read data files and sit beside `lexicon`; `rules` knows none of them.
+- The server keeps no account, no name in clear and no time. A seat is one public key made for one game.
 
 ## Wording (trademark care)
 
@@ -37,7 +38,10 @@ Definition of done:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+buf lint
 ```
+
+The generated code in `crates/proto/src/generated` is committed. After a change under `proto/`, rewrite it with `VYRDS_UPDATE_GENERATED=1 cargo test -p vyrds-proto --test generated_code`.
 
 ## Repository
 

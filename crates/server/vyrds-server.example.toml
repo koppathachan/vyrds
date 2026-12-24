@@ -1,0 +1,41 @@
+# Settings of the Vyrds game server. Copy this file, change it, and name
+# the copy on the command line:
+#
+#   vyrds-server serve --config <path>
+#
+# Every value here is a placeholder. A relative path is read from the
+# folder of this file. An unknown key stops the server.
+
+# The address and the port to listen on. Port 0 takes any free port; the
+# server prints the one it got.
+listen = "127.0.0.1:0"
+
+# The folder for the database, vyrds.sqlite3. It is made on first start.
+data_dir = "local/data"
+
+# The ruleset new games are pinned to.
+ruleset = "../../data/classic.json"
+
+# The compiled word lists. New games pin the newest; keep the older files
+# here for as long as stored games are pinned to them.
+word_lists = ["../../data/words/vyrds-words-1.vwl"]
+
+# The cap on stored games. This is the default.
+max_games = 100000
+
+# The certificate and the private key, as PEM files. There is no plaintext
+# mode. For local play, make a self-signed pair with:
+#
+#   vyrds-server dev-cert --out local/tls
+[tls]
+certificate = "local/tls/cert.pem"
+private_key = "local/tls/key.pem"
+
+# Where to knock when a seat's turn begins. Without this section nothing
+# is sent. An http:// address is for a target on the same machine.
+# ca_certificate is the PEM certificate to trust for an https:// target
+# that no public authority signed.
+#
+# [knock]
+# address = "https://knock.example.invalid"
+# ca_certificate = "local/knock-ca.pem"

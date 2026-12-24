@@ -199,6 +199,16 @@ The server has no plaintext mode. `serve` fails to start without a certificate a
 - Every rule variant is a fast test with no listener: the referee's decisions directly, the store on a temporary file, the service's methods called as plain functions.
 - Three tests start a real server in a temporary folder, one per full-path flow: two seats play a whole game over TLS while one of them watches; a server is stopped and started and a game goes on exactly where it was; the real knock target reaches a listening `KnockService`.
 
+### D18. Decided while building
+
+- **Rust 1.89:** the workspace's `rust-version` goes from 1.88 to 1.89, which `rusqlite` 0.44 needs.
+- **A knock over `https://` with no `ca_certificate`** trusts the public web authorities; with one, only that certificate. An `http://` address is taken for a target on the same machine.
+- **A seat inside the player count that nobody has taken yet** answers `NOT_FOUND`, like a seat outside it.
+- **A waiting game** refuses a move as `NOT_STARTED` before it looks at the move number.
+- **A stored game that cannot be read** answers `INTERNAL` with a fixed message.
+- **Game ids are not logged.** A log line carries a time, and the database stores none; a logged id would bring the time back.
+- **The tables are `WITHOUT ROWID`,** so they do not keep the order their rows were written in.
+
 ## Risks / Trade-offs
 
 - **[A read can be replayed by someone who broke TLS]** → accepted (D3); such a reader already sees the answers.

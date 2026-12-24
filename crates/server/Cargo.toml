@@ -1,0 +1,39 @@
+[package]
+name = "vyrds-server"
+version = "0.1.0"
+description = "The Vyrds game server: the referee, its store, the turn knock and the gRPC service over TLS"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vyrds-server"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+ed25519-dalek = { workspace = true }
+getrandom = { workspace = true }
+prost = { workspace = true }
+rcgen = { workspace = true }
+rusqlite = { workspace = true }
+serde = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
+tokio-stream = { workspace = true }
+toml = { workspace = true }
+tonic = { workspace = true, features = ["transport", "router", "tls-ring", "tls-webpki-roots"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+vyrds-lexicon = { workspace = true }
+vyrds-proto = { workspace = true }
+vyrds-rules = { workspace = true }
+vyrds-ruleset-file = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
