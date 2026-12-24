@@ -1,20 +1,20 @@
 ## 1. The client's core
 
-- [ ] 1.1 Add `crates/client` (package `vyrds-client`) with its workspace dependencies: `hkdf`, `chacha20poly1305`, `base64`, `getrandom`, `ed25519-dalek`, `sha2`, `tonic`, `tokio`, `thiserror`
-- [ ] 1.2 Add the `keys` module: the root secret and the seat key by design decision D1, with the fixed-value test
-- [ ] 1.3 Add the `invite` module: the invite, its text form and its reader with typed refusals
-- [ ] 1.4 Add the `names` module: padding, XChaCha20-Poly1305 with the game id as associated data, and the unknown name
-- [ ] 1.5 Add the `requests` module: every seat body built and signed
-- [ ] 1.6 Add the `table` module: the last view as rules values, the preview with and without a word list, the rack check, and the refusal in the server's shape
-- [ ] 1.7 Test `game-client/a-seat-key-comes-from-the-root-secret-and-the-game-id`, `an-invite-carries-the-game-id-the-join-secret-and-a-name-key`, `names-are-encrypted-between-the-players`, `the-client-signs-every-seat-request` (the verify scenario) and `a-move-is-previewed-before-it-is-sent`
-- [ ] 1.8 Add the purity test for `game-client/the-clients-core-does-no-io`
+- [x] 1.1 Add `crates/client` (package `vyrds-client`) with its workspace dependencies: `hkdf`, `chacha20poly1305`, `base64`, `getrandom`, `ed25519-dalek`, `sha2`, `tonic`, `tokio`, `thiserror`
+- [x] 1.2 Add the `keys` module: the root secret and the seat key by design decision D1, with the fixed-value test
+- [x] 1.3 Add the `invite` module: the invite, its text form and its reader with typed refusals
+- [x] 1.4 Add the `names` module: padding, XChaCha20-Poly1305 with the game id as associated data, and the unknown name
+- [x] 1.5 Add the `requests` module: every seat body built and signed
+- [x] 1.6 Add the `table` module: the last view as rules values, the preview with and without a word list, the rack check, and the refusal in the server's shape
+- [x] 1.7 Test `game-client/a-seat-key-comes-from-the-root-secret-and-the-game-id`, `an-invite-carries-the-game-id-the-join-secret-and-a-name-key`, `names-are-encrypted-between-the-players`, `the-client-signs-every-seat-request` (the verify scenario) and `a-move-is-previewed-before-it-is-sent`
+- [x] 1.8 Add the purity test for `game-client/the-clients-core-does-no-io`
 
 ## 2. The client's transport and session
 
-- [ ] 2.1 Add the `transport` module: a tonic channel over TLS that trusts one given certificate, and the calls of `GameService`, with link errors apart from refusals
-- [ ] 2.2 Add the `session` module: open a game, join with an invite, sync, watch as a stream of views, place with the preview first, exchange, pass, resign, set a knock handle, fetch the word list against the pin
-- [ ] 2.3 Test `game-client/a-fetched-word-list-is-checked-against-the-games-pin`
-- [ ] 2.4 Test the one full-path flow, `game-client/two-clients-finish-a-game-against-a-server`, with a server in a temporary folder; in it, search every request for the root secret and the name key
+- [x] 2.1 Add the `transport` module: a tonic channel over TLS that trusts one given certificate, and the calls of `GameService`, with link errors apart from refusals
+- [x] 2.2 Add the `session` module: open a game, join with an invite, sync, watch as a stream of views, place with the preview first, exchange, pass, resign, set a knock handle, fetch the word list against the pin
+- [x] 2.3 Test `game-client/a-fetched-word-list-is-checked-against-the-games-pin`
+- [x] 2.4 Test the one full-path flow, `game-client/two-clients-finish-a-game-against-a-server`, with a server in a temporary folder; in it, search every request for the root secret and the name key
 
 ## 3. The widget package
 

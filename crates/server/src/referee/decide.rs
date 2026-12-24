@@ -3,6 +3,7 @@ use std::fmt;
 use prost::Message;
 use vyrds_lexicon::{Library, ListId};
 use vyrds_proto::convert::ConvertError;
+use vyrds_proto::refusal;
 use vyrds_proto::v1;
 use vyrds_rules::{Move, Ruleset, Seed};
 
@@ -10,7 +11,6 @@ use super::error::RefereeError;
 use super::record::{
     Change, GAME_ID_LEN, GameId, GameRecord, HASH_LEN, JOIN_SECRET_LEN, SEED_LEN, StoredGame,
 };
-use super::refusal;
 use super::request::{JoinRequest, SeatRequest, sha256};
 use super::table::{Knock, Played, Table};
 
