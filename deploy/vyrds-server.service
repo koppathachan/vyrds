@@ -1,0 +1,46 @@
+[Unit]
+Description=Vyrds game server
+Documentation=https://github.com/koppathachan/vyrds
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=vyrds
+Group=vyrds
+ExecStart=/usr/local/bin/vyrds-server serve --config /etc/vyrds/vyrds-server.toml
+Restart=on-failure
+RestartSec=5
+
+StateDirectory=vyrds
+StateDirectoryMode=0700
+ConfigurationDirectory=vyrds
+WorkingDirectory=/var/lib/vyrds
+UMask=0077
+
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

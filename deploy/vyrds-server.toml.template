@@ -1,0 +1,27 @@
+# Settings of the Vyrds server, for /etc/vyrds/vyrds-server.toml.
+# Every value between @ signs is a placeholder: replace it before the first start.
+# No address, port or host name of a deployment belongs in the repository.
+
+# The address and port to listen on.
+listen = "@LISTEN_ADDRESS@:@LISTEN_PORT@"
+
+# The folder for vyrds.sqlite3. The service unit creates /var/lib/vyrds.
+data_dir = "/var/lib/vyrds"
+
+# The ruleset for new games.
+ruleset = "/usr/local/share/vyrds/classic.json"
+
+# Every compiled word list a stored game may have pinned. New games pin the
+# newest. Keep old files here for as long as their games are kept.
+word_lists = ["/usr/local/share/vyrds/words/vyrds-words-1.vwl"]
+
+# The cap on stored games.
+max_games = 100000
+
+[tls]
+certificate = "/etc/vyrds/tls/cert.pem"
+private_key = "/etc/vyrds/tls/key.pem"
+
+# Turn alerts. Remove this section to send none.
+[knock]
+address = "@KNOCK_ADDRESS@"
