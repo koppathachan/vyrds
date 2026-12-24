@@ -1,0 +1,8 @@
+# Words Vyrds adds to the base list. One word per line, any case.
+# A line that starts with # is a comment. The build refuses a word the
+# base list already has.
+ok
+zen
+wifi
+emoji
+vax
