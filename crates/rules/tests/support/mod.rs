@@ -5,6 +5,10 @@
     reason = "shared test helpers"
 )]
 
+pub mod cases;
+pub mod reference;
+pub mod refusals;
+
 use std::cell::RefCell;
 use std::collections::BTreeSet;
 
@@ -223,6 +227,15 @@ pub struct AnyWord;
 impl Lexicon for AnyWord {
     fn contains(&self, _word: &str) -> bool {
         true
+    }
+}
+
+/// A lexicon that refuses every word.
+pub struct NoWord;
+
+impl Lexicon for NoWord {
+    fn contains(&self, _word: &str) -> bool {
+        false
     }
 }
 
