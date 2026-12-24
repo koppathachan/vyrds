@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "small",
+  "rack_size": 4,
+  "all_tiles_bonus": 10,
+  "board": {
+    "legend": {
+      ".": { "letter": 1, "word": 1 },
+      "l": { "letter": 2, "word": 1 },
+      "L": { "letter": 3, "word": 1 },
+      "w": { "letter": 1, "word": 2 },
+      "W": { "letter": 1, "word": 3 }
+    },
+    "rows": [
+      "W..l..W",
+      ".w...w.",
+      "..L.L..",
+      

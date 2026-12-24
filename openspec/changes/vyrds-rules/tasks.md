@@ -42,32 +42,32 @@
 
 ## 7. Property tests
 
-- [ ] 7.1 Add a seeded case generator and a legal-move generator to `tests/support`, with the failing seed printed on a failure
-- [ ] 7.2 Property: every prefix of a generated game replays to an equal game
-- [ ] 7.3 Property: refused moves inserted into a generated game leave no trace
-- [ ] 7.4 Property: tiles on the board, in the racks and in the bag are always exactly the ruleset's tiles
-- [ ] 7.5 Property: the score of every placement equals the score from the plain reference scorer in `tests/support`, and the previewed score equals the played score
-- [ ] 7.6 Property: a finished generated game's final scores follow the unplayed-tiles rule
+- [x] 7.1 Add a seeded case generator and a legal-move generator to `tests/support`, with the failing seed printed on a failure
+- [x] 7.2 Property: every prefix of a generated game replays to an equal game
+- [x] 7.3 Property: refused moves inserted into a generated game leave no trace
+- [x] 7.4 Property: tiles on the board, in the racks and in the bag are always exactly the ruleset's tiles
+- [x] 7.5 Property: the score of every placement equals the score from the plain reference scorer in `tests/support`, and the previewed score equals the played score
+- [x] 7.6 Property: a finished generated game's final scores follow the unplayed-tiles rule
 
 ## 8. Guards
 
-- [ ] 8.1 Add the purity test for `game-replay/the-rules-crate-takes-nothing-from-outside`: scan `crates/rules/src` for the forbidden modules
-- [ ] 8.2 Add the CI step that fails when `cargo tree -p vyrds-rules` lists more than one line
+- [x] 8.1 Add the purity test for `game-replay/the-rules-crate-takes-nothing-from-outside`: scan `crates/rules/src` for the forbidden modules
+- [x] 8.2 Add the CI step that fails when `cargo tree -p vyrds-rules` lists more than one line
 
 ## 9. Terminal game
 
-- [ ] 9.1 Add `crates/cli` with its workspace dependencies: `serde`, `serde_json`, `thiserror`, `anyhow`, `getrandom`
-- [ ] 9.2 Add the ruleset file reader (JSON to plain values) and the word list reader, with typed errors that name the file and the problem
-- [ ] 9.3 Add `data/test-words.txt`, a few hundred common words written for this repository
-- [ ] 9.4 Add the turn loop over generic input and output: show board, scores, bag count and rack; parse place, exchange and pass; show a refusal and ask again; hide the rack between turns
-- [ ] 9.5 Add `main`: `--seed`, `--ruleset`, `--words`, `--players`; the seed from the operating system by default, printed at the end
-- [ ] 9.6 Test `terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files`, including the shipped `data/classic.json`
-- [ ] 9.7 Test `terminal-game/players-take-turns-at-one-terminal` with a scripted whole game on a small fixture ruleset, and `the-seed-of-a-terminal-game-is-chosen-or-random`
+- [x] 9.1 Add `crates/cli` with its workspace dependencies: `serde`, `serde_json`, `thiserror`, `anyhow`, `getrandom`
+- [x] 9.2 Add the ruleset file reader (JSON to plain values) and the word list reader, with typed errors that name the file and the problem
+- [x] 9.3 Add `data/test-words.txt`, a few hundred common words written for this repository
+- [x] 9.4 Add the turn loop over generic input and output: show board, scores, bag count and rack; parse place, exchange and pass; show a refusal and ask again; hide the rack between turns
+- [x] 9.5 Add `main`: `--seed`, `--ruleset`, `--words`, `--players`; the seed from the operating system by default, printed at the end
+- [x] 9.6 Test `terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files`, including the shipped `data/classic.json`
+- [x] 9.7 Test `terminal-game/players-take-turns-at-one-terminal` with a scripted whole game on a small fixture ruleset, and `the-seed-of-a-terminal-game-is-chosen-or-random`
 
 ## 10. Done
 
-- [ ] 10.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
-- [ ] 10.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone
-- [ ] 10.3 Play one whole hot-seat game by hand in the terminal with `data/classic.json`
-- [ ] 10.4 `openspec validate vyrds-rules --strict` passes
-- [ ] 10.5 Update the README table: `crates/rules` and `crates/cli` built
+- [x] 10.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
+- [x] 10.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone
+- [x] 10.3 Play one whole hot-seat game by hand in the terminal with `data/classic.json`
+- [x] 10.4 `openspec validate vyrds-rules --strict` passes
+- [x] 10.5 Update the README table: `crates/rules` and `crates/cli` built

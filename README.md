@@ -8,7 +8,8 @@ This repository holds the game itself, with no tie to any app that shows it.
 
 | Path | What it is | State |
 |---|---|---|
-| `crates/rules` | The rulebook as a pure library (`vyrds-rules`): board, tiles, bag, placement, scoring, turns, game end | In progress |
+| `crates/rules` | The rulebook as a pure library (`vyrds-rules`): board, tiles, bag, placement, scoring, turns, game end | Built |
+| `crates/cli` | The terminal game (`vyrds-cli`, program `vyrds`): a hot-seat game for two to four people | Built |
 | `crates/lexicon` | The word list reader | Planned |
 | `crates/server` | The game server and referee | Planned |
 | `crates/client` | What an app uses to talk to the server | Planned |
@@ -23,6 +24,28 @@ This repository holds the game itself, with no tie to any app that shows it.
 - A game is the fold of its seed and its moves, so any game replays exactly.
 - The rules crate has no dependencies and does no I/O.
 - The board layout, tile counts and tile points are data, not code.
+
+## Play
+
+A hot-seat game for two to four people at one terminal, started from the repository root:
+
+```sh
+cargo run -p vyrds-cli
+cargo run -p vyrds-cli -- --players 3
+```
+
+Each person presses Enter to take their turn, then types one command:
+
+| Command | What it does |
+|---|---|
+| `place F8 across HORN` | Puts tiles on the board. The word is typed whole, with the letters already on the board; `down` goes down a column. A letter typed in lower case is played from a blank |
+| `exchange AE?` | Swaps tiles with the bag; `?` is a blank |
+| `pass` | Gives up the turn |
+| `help` | Shows the commands |
+
+Options: `--players <2|3|4>`, `--ruleset <path>`, `--words <path>`, `--seed <64 hex digits>`, `--help`. The seed is printed when the game ends, so the game can be played again.
+
+The default word list, `data/test-words.txt`, is a tiny test list of a few hundred common words, so many good words are refused. A real word list is later work.
 
 ## Build
 
