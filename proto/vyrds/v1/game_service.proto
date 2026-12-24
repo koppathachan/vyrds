@@ -1,0 +1,132 @@
+syntax = "proto3";
+
+package vyrds.v1;
+
+import "vyrds/v1/game.proto";
+
+// The table and the referee.
+service GameService {
+  // Opens a game and returns its id and its join secret.
+  rpc CreateGame(CreateGameRequest) returns (CreateGameResponse);
+  // Takes a seat with the join secret and a new public key.
+  rpc JoinGame(JoinGameRequest) returns (JoinGameResponse);
+  // Places tiles, exchanges tiles, passes or resigns.
+  rpc MakeMove(MakeMoveRequest) returns (MakeMoveResponse);
+  // Returns the game as the seat sees it.
+  rpc SyncGame(SyncGameRequest) returns (SyncGameResponse);
+  // Sends the game as the seat sees it now, and again after every change.
+  rpc WatchGame(WatchGameRequest) returns (stream WatchGameResponse);
+  // Registers, replaces or clears the seat's knock handle.
+  rpc SetKnockHandle(SetKnockHandleRequest) returns (SetKnockHandleResponse);
+  // Returns a compiled word list by its identity.
+  rpc GetWordList(GetWordListRequest) returns (GetWordListResponse);
+}
+
+// A request made for a seat: the bytes of a body message and the seat
+// key's Ed25519 signature over the tag "vyrds.v1", a zero byte, the name
+// of the call, a zero byte and those bytes.
+message SignedPayload {
+  bytes payload = 1;
+  bytes signature = 2;
+}
+
+message CreateGameRequest {
+  // Two to four.
+  uint32 players = 1;
+}
+
+message CreateGameResponse {
+  bytes game_id = 1;
+  bytes join_secret = 2;
+}
+
+// The signed payload is a JoinGameBody, signed by the key it names.
+message JoinGameRequest {
+  SignedPayload signed = 1;
+}
+
+message JoinGameBody {
+  bytes game_id = 1;
+  bytes join_secret = 2;
+  // The seat's Ed25519 public key, made for this game alone.
+  bytes public_key = 3;
+  // The player's name, encrypted by the players. Opaque to the server.
+  bytes name = 4;
+}
+
+message JoinGameResponse {
+  GameView view = 1;
+  Ruleset ruleset = 2;
+}
+
+// The signed payload is a MakeMoveBody.
+message MakeMoveRequest {
+  SignedPayload signed = 1;
+}
+
+message MakeMoveBody {
+  bytes game_id = 1;
+  uint32 seat = 2;
+  // The number of moves the game had when this move was made.
+  uint32 move_number = 3;
+  Move move = 4;
+}
+
+message MakeMoveResponse {
+  // The game after the request, as the seat sees it.
+  GameView view = 1;
+  // Set when the move was refused.
+  MoveRefusal refusal = 2;
+}
+
+// The signed payload is a SyncGameBody.
+message SyncGameRequest {
+  SignedPayload signed = 1;
+}
+
+message SyncGameBody {
+  bytes game_id = 1;
+  uint32 seat = 2;
+}
+
+message SyncGameResponse {
+  GameView view = 1;
+  Ruleset ruleset = 2;
+}
+
+// The signed payload is a WatchGameBody.
+message WatchGameRequest {
+  SignedPayload signed = 1;
+}
+
+message WatchGameBody {
+  bytes game_id = 1;
+  uint32 seat = 2;
+}
+
+message WatchGameResponse {
+  GameView view = 1;
+}
+
+// The signed payload is a SetKnockHandleBody.
+message SetKnockHandleRequest {
+  SignedPayload signed = 1;
+}
+
+message SetKnockHandleBody {
+  bytes game_id = 1;
+  uint32 seat = 2;
+  // Opaque bytes; empty clears the handle.
+  bytes handle = 3;
+}
+
+message SetKnockHandleResponse {}
+
+message GetWordListRequest {
+  WordListId id = 1;
+}
+
+message GetWordListResponse {
+  // The compiled word list file.
+  bytes file = 1;
+}
