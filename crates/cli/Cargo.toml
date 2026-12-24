@@ -1,0 +1,23 @@
+[package]
+name = "vyrds-cli"
+version = "0.1.0"
+description = "The Vyrds terminal game: a hot-seat game at one terminal"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vyrds"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+getrandom = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[lints]
+workspace = true
