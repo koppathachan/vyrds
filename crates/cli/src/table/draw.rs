@@ -40,9 +40,14 @@ pub(super) fn ending(
     let Some(result) = game.result() else {
         return Ok(());
     };
-    match result.went_out {
-        Some(player) => writeln!(output, "The game is over: Player {} went out.", player + 1)?,
-        None => writeln!(
+    match (result.resigned, result.went_out) {
+        (Some(player), _) => {
+            writeln!(output, "The game is over: Player {} resigned.", player + 1)?;
+        }
+        (None, Some(player)) => {
+            writeln!(output, "The game is over: Player {} went out.", player + 1)?;
+        }
+        (None, None) => writeln!(
             output,
             "The game is over: every player passed twice in a row."
         )?,

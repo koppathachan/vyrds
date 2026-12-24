@@ -13,6 +13,8 @@ use super::{AnyWord, classic_spec};
 
 const MOVE_LIMIT: usize = 500;
 const PLACEMENT_TRIES: usize = 12;
+const RESIGNS_EVERY: u64 = 7;
+const LATEST_RESIGNATION: usize = 16;
 
 /// A small generator of its own (splitmix64), so the cases do not lean on
 /// the generator under test.
@@ -58,11 +60,22 @@ pub struct Case {
     /// How often, in percent, the player passes or exchanges by choice.
     pub pass_percent: usize,
     pub exchange_percent: usize,
+    /// The planned resignation, if the game lasts that long.
+    pub resignation: Option<Resignation>,
+}
+
+/// A player who resigns once the game has a number of accepted moves,
+/// whoever's turn it then is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Resignation {
+    pub after_moves: usize,
+    pub player: usize,
 }
 
 impl Case {
     /// Every sixth case uses the classic ruleset; the others a small random
-    /// one. Every third case passes often, so games also end by passes.
+    /// one. Every third case passes often, so games also end by passes, and
+    /// every seventh has a player who resigns early, in turn or out of it.
     pub fn new(number: u64) -> Case {
         let mut rng = CaseRng::new(number);
         let players = 2 + rng.below(3);
@@ -83,6 +96,7 @@ impl Case {
             seed: Seed(seed),
             pass_percent: if number % 3 == 2 { 70 } else { 2 },
             exchange_percent: 6,
+            resignation: planned_resignation(number, players),
         }
     }
 
@@ -94,6 +108,19 @@ impl Case {
     pub fn move_rng(&self) -> CaseRng {
         CaseRng::new(self.number ^ 0x5eed_5eed_5eed_5eed)
     }
+}
+
+/// The resignation of a case, drawn from a generator of its own so that it
+/// moves no other value of the case.
+fn planned_resignation(number: u64, players: usize) -> Option<Resignation> {
+    if number % RESIGNS_EVERY != 3 {
+        return None;
+    }
+    let mut rng = CaseRng::new(number ^ 0x0be5_1640_0be5_1640);
+    Some(Resignation {
+        after_moves: rng.below(LATEST_RESIGNATION),
+        player: rng.below(players),
+    })
 }
 
 /// A board of 5 to 11 cells a side with random bonus cells, 3 to 8 letters,
@@ -282,15 +309,20 @@ pub struct Played {
     pub moves: Vec<(usize, Move)>,
 }
 
-/// Plays the case's game with generated legal moves, calling `after_each`
-/// once for every accepted move.
+/// Plays the case's game with generated legal moves and the case's planned
+/// resignation, calling `after_each` once for every accepted move.
 pub fn play_out(case: &Case, mut after_each: impl FnMut(&Step)) -> Played {
     let mut game = case.start();
     let mut rng = case.move_rng();
     let mut moves = Vec::new();
     while game.result().is_none() && moves.len() < MOVE_LIMIT {
-        let player = game.to_move();
-        let mv = next_move(&game, case, &mut rng);
+        let resigning = case
+            .resignation
+            .filter(|planned| planned.after_moves == moves.len());
+        let (player, mv) = match resigning {
+            Some(planned) => (planned.player, Move::Resign),
+            None => (game.to_move(), next_move(&game, case, &mut rng)),
+        };
         let before = game.clone();
         let outcome = game
             .apply(player, &mv, &AnyWord)
@@ -314,6 +346,7 @@ pub fn play_out(case: &Case, mut after_each: impl FnMut(&Step)) -> Played {
 pub struct Endings {
     pub went_out: usize,
     pub all_passed: usize,
+    pub resigned: usize,
     pub unfinished: usize,
 }
 
@@ -321,17 +354,22 @@ impl Endings {
     pub fn count(&mut self, game: &Game) {
         match game.result() {
             Some(result) if result.went_out.is_some() => self.went_out += 1,
+            Some(result) if result.resigned.is_some() => self.resigned += 1,
             Some(_) => self.all_passed += 1,
             None => self.unfinished += 1,
         }
     }
 
-    /// Fails unless both endings were seen and most games finished, so a
+    /// Fails unless every ending was seen and most games finished, so a
     /// property cannot pass on games that never got anywhere.
-    pub fn assert_both_seen(&self) {
-        let games = self.went_out + self.all_passed + self.unfinished;
+    pub fn assert_all_seen(&self) {
+        let games = self.went_out + self.all_passed + self.resigned + self.unfinished;
         assert!(self.went_out > 0, "no generated game ended by going out");
         assert!(self.all_passed > 0, "no generated game ended by passes");
+        assert!(
+            self.resigned > 0,
+            "no generated game ended by a resignation"
+        );
         assert!(
             self.went_out * 5 >= games,
             "only {} of {games} generated games ended by going out",

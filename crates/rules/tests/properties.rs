@@ -10,12 +10,17 @@ use vyrds_rules::{Game, Move, MoveError, Outcome, Tile, evaluate};
 const CASES: u64 = 300;
 
 // spec: game-replay/a-game-is-the-fold-of-its-seed-and-moves
+// spec: game-replay/players-move-in-turn
 #[test]
 fn every_prefix_replays() {
     let mut endings = Endings::default();
+    let mut resigned_out_of_turn = 0;
 
     for_each_case(CASES, |case| {
         let played = play_out(case, |step: &Step| {
+            if *step.mv == Move::Resign && step.player != step.before.to_move() {
+                resigned_out_of_turn += 1;
+            }
             let replayed = Game::replay(
                 case.ruleset.clone(),
                 case.players,
@@ -30,7 +35,11 @@ fn every_prefix_replays() {
         endings.count(&played.game);
     });
 
-    endings.assert_both_seen();
+    endings.assert_all_seen();
+    assert!(
+        resigned_out_of_turn > 0,
+        "no generated game ended by a resignation out of turn"
+    );
 }
 
 // spec: game-replay/an-illegal-move-changes-nothing
@@ -63,17 +72,16 @@ fn refused_moves_leave_no_trace() {
         if game.result().is_some() {
             let before = game.clone();
             for player in 0..=game.players() {
-                assert_eq!(
-                    game.apply(player, &Move::Pass, &AnyWord),
-                    Err(MoveError::GameOver)
-                );
+                for mv in [Move::Pass, Move::Resign] {
+                    assert_eq!(game.apply(player, &mv, &AnyWord), Err(MoveError::GameOver));
+                }
             }
             assert_eq!(game, before);
         }
         endings.count(&game);
     });
 
-    endings.assert_both_seen();
+    endings.assert_all_seen();
     for kind in [
         "wrong player",
         "no such player",
@@ -124,7 +132,7 @@ fn no_tile_is_lost_or_made() {
         endings.count(&played.game);
     });
 
-    endings.assert_both_seen();
+    endings.assert_all_seen();
 }
 
 // spec: scoring/a-placement-can-be-scored-without-being-played
@@ -143,7 +151,7 @@ fn preview_play_and_the_reference_scorer_agree() {
         let played = play_out(case, |step: &Step| {
             let gained = step.after.scores()[step.player] - step.before.scores()[step.player];
             let Move::Place(placements) = step.mv else {
-                assert_eq!(gained, 0, "an exchange or a pass scores nothing");
+                assert_eq!(gained, 0, "only a placement scores");
                 assert_eq!(step.after.board(), step.before.board());
                 return;
             };
@@ -179,7 +187,7 @@ fn preview_play_and_the_reference_scorer_agree() {
         endings.count(&played.game);
     });
 
-    endings.assert_both_seen();
+    endings.assert_all_seen();
     assert!(placements_scored > 1_000, "{placements_scored} placements");
     assert!(bonuses_earned > 50, "{bonuses_earned} all-tiles bonuses");
     assert!(
@@ -191,18 +199,29 @@ fn preview_play_and_the_reference_scorer_agree() {
 // spec: game-end/unplayed-tiles-are-subtracted
 // spec: game-end/the-result-names-the-winner
 // spec: game-end/empty-bag-and-an-empty-rack
+// spec: game-end/a-player-may-resign
 #[test]
 fn final_scores_follow_the_unplayed_tiles_rule() {
     let mut endings = Endings::default();
     let mut shared_wins = 0;
+    let mut resigned_while_best = 0;
 
     for_each_case(CASES, |case| {
         let played = play_out(case, |step: &Step| {
-            if let Some(result) = step.after.result()
-                && result.went_out.is_some()
-            {
+            let Some(result) = step.after.result() else {
+                assert_ne!(*step.mv, Move::Resign, "a resignation ends the game");
+                return;
+            };
+            if result.went_out.is_some() {
                 assert_eq!(result.went_out, Some(step.player));
                 assert!(matches!(step.mv, Move::Place(_)));
+            }
+            if *step.mv == Move::Resign {
+                assert_eq!(result.resigned, Some(step.player));
+                assert_eq!(*step.outcome, Outcome::Resigned);
+                assert_eq!(step.after.scores(), step.before.scores());
+            } else {
+                assert_eq!(result.resigned, None);
             }
         });
         let game = &played.game;
@@ -228,16 +247,32 @@ fn final_scores_follow_the_unplayed_tiles_rule() {
         assert_eq!(result.final_scores, expected);
 
         if let Some(player) = result.went_out {
+            assert_eq!(result.resigned, None);
             assert!(game.rack(player).unwrap().is_empty());
             assert!(game.bag().is_empty());
+        } else if let Some(player) = result.resigned {
+            assert_eq!(played.moves.last(), Some(&(player, Move::Resign)));
         } else {
             let last = &played.moves[played.moves.len() - 2 * case.players..];
             assert!(last.iter().all(|(_, mv)| *mv == Move::Pass));
         }
 
-        let best = expected.iter().max().unwrap();
-        let top: Vec<usize> = (0..case.players)
-            .filter(|player| expected[*player] == *best)
+        let in_the_running: Vec<usize> = (0..case.players)
+            .filter(|player| result.resigned != Some(*player))
+            .collect();
+        let best = in_the_running
+            .iter()
+            .map(|player| expected[*player])
+            .max()
+            .unwrap();
+        if let Some(player) = result.resigned
+            && expected[player] > best
+        {
+            resigned_while_best += 1;
+        }
+        let top: Vec<usize> = in_the_running
+            .into_iter()
+            .filter(|player| expected[*player] == best)
             .collect();
         let best_before = top.iter().map(|player| game.scores()[*player]).max();
         let winners: Vec<usize> = top
@@ -250,6 +285,10 @@ fn final_scores_follow_the_unplayed_tiles_rule() {
         }
     });
 
-    endings.assert_both_seen();
+    endings.assert_all_seen();
     assert!(shared_wins > 0, "no generated game ended in a shared win");
+    assert!(
+        resigned_while_best > 0,
+        "no generated game had the best player resign"
+    );
 }

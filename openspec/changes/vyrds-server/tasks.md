@@ -1,21 +1,21 @@
 ## 1. Resigning in the rules crate
 
-- [ ] 1.1 Add `Move::Resign`, `Outcome::Resigned` and `GameResult::resigned`; accept a resignation from any player of a running game, out of turn included, and end the game with the scores of an ending by passes and the resigned player left out of the winners
-- [ ] 1.2 Test `game-end/a-player-may-resign` and the new scenarios of `game-replay/players-move-in-turn`; add resignations to the generated games of the property tests
-- [ ] 1.3 Add the `resign` command to the terminal game and test `terminal-game/a-person-may-resign-at-the-terminal`
+- [x] 1.1 Add `Move::Resign`, `Outcome::Resigned` and `GameResult::resigned`; accept a resignation from any player of a running game, out of turn included, and end the game with the scores of an ending by passes and the resigned player left out of the winners
+- [x] 1.2 Test `game-end/a-player-may-resign` and the new scenarios of `game-replay/players-move-in-turn`; add resignations to the generated games of the property tests
+- [x] 1.3 Add the `resign` command to the terminal game and test `terminal-game/a-person-may-resign-at-the-terminal`
 
 ## 2. The ruleset file reader as its own crate
 
-- [ ] 2.1 Move `crates/cli/src/ruleset_file` to `crates/ruleset-file` (package `vyrds-ruleset-file`) with the same API, and its tests with it; `crates/cli` depends on the new crate
+- [x] 2.1 Move `crates/cli/src/ruleset_file` to `crates/ruleset-file` (package `vyrds-ruleset-file`) with the same API, and its tests with it; `crates/cli` depends on the new crate
 
 ## 3. The wire contract
 
 - [x] 3.1 Add `buf.yaml` and the files `game.proto`, `game_service.proto` and `knock_service.proto` under `proto/vyrds/v1`; `buf lint` passes
-- [ ] 3.2 Add `crates/proto` (package `vyrds-proto`) with the committed generated code pulled in by `include!`, and the test that regenerates it with a vendored `protoc` and compares, or rewrites it when `VYRDS_UPDATE_GENERATED=1`
-- [ ] 3.3 Add the `signing` module: the bytes a seat signs for a call, and the call names
-- [ ] 3.4 Add the `convert` module: ruleset, tile, placement, move, scored word, result and word list identity between wire messages and rules and lexicon values, with typed refusals
-- [ ] 3.5 Test `wire-contract/the-wire-contract-is-the-package-vyrds-v1` (the import scan), `the-generated-code-is-committed-and-current`, `a-seat-request-is-a-signed-payload` and `wire-messages-convert-to-rules-values-and-back`
-- [ ] 3.6 Add the `buf lint` step to CI
+- [x] 3.2 Add `crates/proto` (package `vyrds-proto`) with the committed generated code pulled in by `include!`, and the test that regenerates it with a vendored `protoc` and compares, or rewrites it when `VYRDS_UPDATE_GENERATED=1`
+- [x] 3.3 Add the `signing` module: the bytes a seat signs for a call, and the call names
+- [x] 3.4 Add the `convert` module: ruleset, tile, placement, move, scored word, result and word list identity between wire messages and rules and lexicon values, with typed refusals
+- [x] 3.5 Test `wire-contract/the-wire-contract-is-the-package-vyrds-v1` (the import scan), `the-generated-code-is-committed-and-current`, `a-seat-request-is-a-signed-payload` and `wire-messages-convert-to-rules-values-and-back`
+- [x] 3.6 Add the `buf lint` step to CI
 
 ## 4. The referee
 

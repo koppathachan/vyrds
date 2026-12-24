@@ -6,42 +6,17 @@ use std::path::PathBuf;
 use support::{
     SHIPPED_WORDS, classic, classic_game, fixture, holds, launch, outside, passes, program,
     program_with_default_files, rack_text, real_game, screens, script, seed, seed_hex, seed_where,
-    shipped_words_hash, small, small_game, small_seed, stderr, stdout, text, work_file,
+    shipped_words_hash, small, small_game, small_seed, stderr, stdout, text, work_folder,
 };
 use vyrds_cli::command::{self, Command, CommandError};
 use vyrds_cli::launch::{Invocation, Options, OptionsError, USAGE};
-use vyrds_cli::ruleset_file::{self, RulesetFileError, RulesetProblem};
 use vyrds_cli::table::{self, CLEAR_SCREEN, LayoutError, placements_for};
 use vyrds_cli::word_list::{self, WordList, WordListError, WordListProblem, Words};
 use vyrds_cli::{LaunchError, run};
 use vyrds_lexicon::FormatError;
-use vyrds_rules::{Board, Cell, CellBonus, PlacedTile, Placement, RulesetError, Seed, Tile};
+use vyrds_rules::{Board, Cell, PlacedTile, Placement, Seed, Tile};
 
 const HORN_ROW: &str = " 8  =  .  .  '  .  H  O  R  N  .  .  '  .  .  =";
-
-// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
-#[test]
-fn the_shipped_classic_file_loads() {
-    let ruleset = ruleset_file::load(&outside("data/classic.json")).unwrap();
-    let count = |wanted: CellBonus| {
-        (0..ruleset.rows())
-            .flat_map(|row| (0..ruleset.cols()).map(move |col| Cell::new(row, col)))
-            .filter(|cell| ruleset.bonus(*cell) == Some(wanted))
-            .count()
-    };
-
-    assert_eq!(ruleset.rows(), 15);
-    assert_eq!(ruleset.cols(), 15);
-    assert_eq!(count(CellBonus { letter: 1, word: 3 }), 8);
-    assert_eq!(count(CellBonus { letter: 1, word: 2 }), 17);
-    assert_eq!(count(CellBonus { letter: 3, word: 1 }), 12);
-    assert_eq!(count(CellBonus { letter: 2, word: 1 }), 24);
-    assert_eq!(ruleset.tile_count(), 100);
-    assert_eq!(ruleset.total_points(), 187);
-    assert_eq!(ruleset.blanks(), 2);
-    assert_eq!(ruleset.rack_size(), 7);
-    assert_eq!(ruleset.all_tiles_bonus(), 50);
-}
 
 // spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
 #[test]
@@ -124,7 +99,8 @@ fn a_plain_text_word_list_still_loads() {
 #[test]
 fn a_damaged_compiled_list_is_reported() {
     let whole = std::fs::read(outside(SHIPPED_WORDS)).unwrap();
-    let cut = work_file("a_damaged_compiled_list_is_reported.vwl");
+    let work = work_folder();
+    let cut = work.path().join("cut.vwl");
     std::fs::write(&cut, &whole[..whole.len() / 2]).unwrap();
     let args = [
         "--ruleset".to_owned(),
@@ -222,79 +198,6 @@ fn a_cell_symbol_missing_from_the_legend_is_reported() {
     assert!(message.contains("board row 3"), "{message}");
     assert!(!message.contains("panicked"), "{message}");
     assert!(stdout(&output).is_empty());
-}
-
-// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
-#[test]
-fn every_malformed_ruleset_file_is_refused_with_its_name_and_its_problem() {
-    let load = |name: &str| {
-        let path = fixture(name);
-        let error = ruleset_file::load(&path).unwrap_err();
-        assert!(error.to_string().contains(&text(&path)), "{error}");
-        error
-    };
-    let problem = |name: &str| match load(name) {
-        RulesetFileError::Invalid { problem, .. } => problem,
-        other => panic!("{name} was readable, yet: {other}"),
-    };
-
-    assert!(matches!(
-        load("no-such-file.json"),
-        RulesetFileError::Unreadable { .. }
-    ));
-    assert!(matches!(
-        problem("cut-off.json"),
-        RulesetProblem::BadJson(_)
-    ));
-    assert!(matches!(
-        problem("format-2.json"),
-        RulesetProblem::UnsupportedFormat { found: 2 }
-    ));
-    assert!(matches!(
-        problem("unknown-symbol.json"),
-        RulesetProblem::UnknownSymbol {
-            symbol: '#',
-            row: 2
-        }
-    ));
-    assert!(matches!(
-        problem("long-legend-symbol.json"),
-        RulesetProblem::LegendSymbol { symbol } if symbol == "ww"
-    ));
-    assert!(matches!(
-        problem("long-letter.json"),
-        RulesetProblem::Letter { letter } if letter == "AB"
-    ));
-    assert!(matches!(
-        problem("even-board.json"),
-        RulesetProblem::Unplayable(RulesetError::NoCentre { rows: 6, cols: 7 })
-    ));
-}
-
-// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
-#[test]
-fn a_cut_off_ruleset_file_never_panics() {
-    let whole = std::fs::read_to_string(outside("data/classic.json")).unwrap();
-    assert!(ruleset_file::parse(&whole).is_ok());
-
-    for end in (0..whole.len()).filter(|end| whole.is_char_boundary(*end)) {
-        let cut = &whole[..end];
-        if cut.trim_end() == whole.trim_end() {
-            continue;
-        }
-
-        assert!(ruleset_file::parse(cut).is_err(), "cut at {end}");
-    }
-    for junk in [
-        "",
-        "[]",
-        "7",
-        "{}",
-        "{\"format\": \"1\"}",
-        "{\"format\": -1}",
-    ] {
-        assert!(ruleset_file::parse(junk).is_err(), "{junk}");
-    }
 }
 
 // spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
@@ -658,7 +561,7 @@ fn help_shows_the_commands_and_asks_again() {
     assert!(screens[0].contains(command::HELP));
     assert!(screens[1].starts_with("Player 1 passed.\n"));
     for word in [
-        "place", "exchange", "pass", "help", "across", "down", "blank",
+        "place", "exchange", "pass", "resign", "help", "across", "down", "blank",
     ] {
         assert!(command::HELP.contains(word), "{word}");
     }
@@ -699,6 +602,8 @@ fn typed_lines_are_understood_as_commands() {
     );
     assert_eq!(command::parse("pass"), Ok(Command::Pass));
     assert_eq!(command::parse("Pass"), Ok(Command::Pass));
+    assert_eq!(command::parse("resign"), Ok(Command::Resign));
+    assert_eq!(command::parse("Resign"), Ok(Command::Resign));
     assert_eq!(command::parse("help"), Ok(Command::Help));
     assert_eq!(command::parse("   "), Err(CommandError::Empty));
     assert_eq!(
@@ -737,9 +642,15 @@ fn typed_lines_are_understood_as_commands() {
         })
     );
     assert_eq!(
-        command::parse("resign"),
-        Err(CommandError::Unknown {
+        command::parse("resign now"),
+        Err(CommandError::Extra {
             keyword: "resign".to_owned()
+        })
+    );
+    assert_eq!(
+        command::parse("quit"),
+        Err(CommandError::Unknown {
+            keyword: "quit".to_owned()
         })
     );
 }
@@ -870,6 +781,85 @@ fn a_bad_option_ends_the_program_with_a_failing_status() {
     for option in ["--players", "--ruleset", "--words", "--seed", "--help"] {
         assert!(USAGE.contains(option), "{option}");
     }
+}
+
+// spec: terminal-game/a-person-may-resign-at-the-terminal
+#[test]
+fn a_resignation_ends_a_terminal_game() {
+    let seed = small_seed();
+    let typed = script(&[&["resign now", "RESIGN"], &["pass"]]);
+
+    let (outcome, shown) = launch(&small_game(&seed), &typed);
+
+    assert!(outcome.is_ok());
+    let screens = screens(&shown);
+    assert_eq!(screens.len(), 2);
+    assert!(screens[0].contains("Not understood: resign takes nothing after it.\n"));
+    assert!(
+        screens[1].starts_with("Player 1 resigned.\nThe game is over: Player 1 resigned.\n"),
+        "{}",
+        screens[1]
+    );
+    assert!(
+        screens[1]
+            .contains("Final scores, unplayed tiles counted:   Player 1: -6   Player 2: -3\n")
+    );
+    assert!(screens[1].contains("Winner: Player 2\n"));
+    assert!(!screens[1].contains("press Enter"));
+    assert!(screens[1].ends_with(&format!("Seed: {}\n", seed_hex(&seed))));
+}
+
+// spec: terminal-game/a-person-may-resign-at-the-terminal
+#[test]
+fn the_person_who_resigned_does_not_win_with_the_best_score() {
+    let typed = script(&[&["place C4 across CAT"], &["pass"], &["resign"]]);
+
+    let output = program(&small_game(&small_seed()), &typed);
+
+    assert!(output.status.success());
+    assert!(stderr(&output).is_empty());
+    let shown = stdout(&output);
+    let screens = screens(&shown);
+    assert_eq!(screens.len(), 4);
+    assert!(screens[3].starts_with("Player 1 resigned.\nThe game is over: Player 1 resigned.\n"));
+    assert!(
+        screens[3].contains("Final scores, unplayed tiles counted:   Player 1: 9   Player 2: -3\n")
+    );
+    assert!(screens[3].contains("Winner: Player 2\n"));
+}
+
+// spec: terminal-game/a-person-may-resign-at-the-terminal
+#[test]
+fn a_resignation_ends_the_game_for_three_people() {
+    let seed = seed(3);
+    let mut args = classic_game(&seed);
+    args.extend(["--players".to_owned(), "3".to_owned()]);
+    let typed = script(&[&["pass"], &["resign"], &["pass"]]);
+    let mut shown = Vec::new();
+
+    let game = table::play(
+        classic(),
+        3,
+        seed,
+        &word_list::load(&outside("data/test-words.txt")).unwrap(),
+        None,
+        Cursor::new(typed.as_bytes()),
+        &mut shown,
+    )
+    .unwrap();
+    let (outcome, launched) = launch(&args, &typed);
+
+    let result = game.result().unwrap();
+    assert_eq!(result.resigned, Some(1));
+    assert!(!result.winners.contains(&1));
+    assert!(outcome.is_ok());
+    assert_eq!(String::from_utf8(shown).unwrap(), launched);
+    let screens = screens(&launched);
+    assert_eq!(screens.len(), 3);
+    assert!(screens[2].starts_with("Player 2 resigned.\nThe game is over: Player 2 resigned.\n"));
+    assert!(!screens[2].contains("Winner: Player 2\n"));
+    assert!(!screens[2].contains("Player 2 and"));
+    assert!(!screens[2].contains("and Player 2"));
 }
 
 // spec: terminal-game/the-seed-of-a-terminal-game-is-chosen-or-random

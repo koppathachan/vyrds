@@ -9,6 +9,9 @@ pub enum Move {
     /// Swap tiles of the rack for tiles from the bag.
     Exchange(Vec<Tile>),
     Pass,
+    /// Give up the game. It needs no turn, and it ends the game for
+    /// every player.
+    Resign,
 }
 
 /// What an accepted move did.
@@ -23,4 +26,5 @@ pub enum Outcome {
         count: usize,
     },
     Passed,
+    Resigned,
 }

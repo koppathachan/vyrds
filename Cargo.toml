@@ -11,13 +11,21 @@ license = "Apache-2.0"
 [workspace.dependencies]
 anyhow = "1"
 brotli = { version = "9", features = ["portable-float"] }
+ed25519-dalek = "2"
 getrandom = "0.4"
+prost = "0.14"
+protoc-bin-vendored = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
+tempfile = "3"
 thiserror = "2"
+tonic = { version = "0.14", default-features = false, features = ["codegen"] }
+tonic-prost = "0.14"
+tonic-prost-build = "0.14"
 vyrds-lexicon = { path = "crates/lexicon" }
 vyrds-rules = { path = "crates/rules" }
+vyrds-ruleset-file = { path = "crates/ruleset-file" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -114,6 +114,7 @@ fn take_turn(
     let mv = match command::parse(line)? {
         Command::Help => return Ok(Reply::Help),
         Command::Pass => Move::Pass,
+        Command::Resign => Move::Resign,
         Command::Exchange(tiles) => Move::Exchange(tiles),
         Command::Place {
             start,
@@ -129,6 +130,7 @@ fn summary(game: &Game, player: usize, mv: &Move, outcome: &Outcome) -> String {
     let name = player + 1;
     match outcome {
         Outcome::Passed => format!("Player {name} passed."),
+        Outcome::Resigned => format!("Player {name} resigned."),
         Outcome::Exchanged { count } => {
             format!("Player {name} exchanged {}.", counted(*count, "tile"))
         }
@@ -141,7 +143,7 @@ fn summary(game: &Game, player: usize, mv: &Move, outcome: &Outcome) -> String {
             let ruleset = game.ruleset();
             let placed = match mv {
                 Move::Place(placements) => placements.len(),
-                Move::Exchange(_) | Move::Pass => 0,
+                Move::Exchange(_) | Move::Pass | Move::Resign => 0,
             };
             let bonus = if placed == ruleset.rack_size() && ruleset.all_tiles_bonus() > 0 {
                 format!(

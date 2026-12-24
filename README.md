@@ -42,6 +42,7 @@ Each person presses Enter to take their turn, then types one command:
 | `place F8 across HORN` | Puts tiles on the board. The word is typed whole, with the letters already on the board; `down` goes down a column. A letter typed in lower case is played from a blank |
 | `exchange AE?` | Swaps tiles with the bag; `?` is a blank |
 | `pass` | Gives up the turn |
+| `resign` | Gives up the game: it ends for everyone, and the person who resigned cannot win it |
 | `help` | Shows the commands |
 
 Options: `--players <2|3|4>`, `--ruleset <path>`, `--words <path>`, `--seed <64 hex digits>`, `--help`. The seed and the word list's identity are printed when the game ends, so the game can be played again.

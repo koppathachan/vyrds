@@ -1,8 +1,8 @@
 use std::io;
 
 use thiserror::Error;
+use vyrds_ruleset_file::RulesetFileError;
 
-use crate::ruleset_file::RulesetFileError;
 use crate::table::TableError;
 use crate::word_list::WordListError;
 

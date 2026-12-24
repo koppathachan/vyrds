@@ -1,16 +1,15 @@
-//! The ruleset data file: JSON in format 1, described in `data/README.md`,
-//! turned into the plain values the rules crate takes.
+//! A ruleset file on disk: read, parsed and validated in one step.
 
 mod error;
-mod format;
 
 use std::fs;
 use std::path::Path;
 
 use vyrds_rules::Ruleset;
 
-pub use error::{RulesetFileError, RulesetProblem};
-pub use format::parse;
+use crate::format::parse;
+
+pub use error::RulesetFileError;
 
 /// Reads and validates a ruleset file.
 pub fn load(path: &Path) -> Result<Ruleset, RulesetFileError> {

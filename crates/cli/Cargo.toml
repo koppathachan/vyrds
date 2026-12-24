@@ -14,11 +14,13 @@ path = "src/main.rs"
 [dependencies]
 anyhow = { workspace = true }
 getrandom = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 thiserror = { workspace = true }
 vyrds-lexicon = { workspace = true }
 vyrds-rules = { workspace = true }
+vyrds-ruleset-file = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
 
 [lints]
 workspace = true

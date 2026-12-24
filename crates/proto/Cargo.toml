@@ -1,0 +1,26 @@
+[package]
+name = "vyrds-proto"
+version = "0.1.0"
+description = "The Vyrds wire contract vyrds.v1: generated code, the bytes a seat signs, and conversions to rules values"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+prost = { workspace = true }
+thiserror = { workspace = true }
+tonic = { workspace = true }
+tonic-prost = { workspace = true }
+vyrds-lexicon = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[dev-dependencies]
+ed25519-dalek = { workspace = true }
+protoc-bin-vendored = { workspace = true }
+tempfile = { workspace = true }
+tonic-prost-build = { workspace = true }
+vyrds-ruleset-file = { workspace = true }
+
+[lints]
+workspace = true

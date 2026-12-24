@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use sha2::{Digest, Sha256};
+use tempfile::TempDir;
 use vyrds_wordtool::build::{self, Built};
 use vyrds_wordtool::sources::{self, Source, SourceError, Words};
 
@@ -142,15 +143,13 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// A fresh, empty folder for one test, under Cargo's folder for test files.
-pub fn work_folder(test: &str) -> PathBuf {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join("vyrds-wordtool")
-        .join(test);
-    if folder.exists() {
-        fs::remove_dir_all(&folder).expect("the old work folder is removed");
-    }
-    fs::create_dir_all(&folder).expect("the work folder is made");
-    folder
+/// Its name is its own, so two test runs at once never share it, and it is
+/// removed when the value is dropped.
+pub fn work_folder() -> TempDir {
+    tempfile::Builder::new()
+        .prefix("vyrds-wordtool-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the work folder is made")
 }
 
 pub fn text(path: &Path) -> String {

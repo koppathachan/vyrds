@@ -1,10 +1,10 @@
 mod support;
 
 use support::{
-    AnyWord, across, at, cells, classic, down, from_rack, game_with_racks, pass, play,
-    play_from_rack, seed, small_ruleset,
+    AnyWord, across, at, cells, classic, down, from_rack, game_where, game_with_racks, pass, play,
+    play_from_rack, resign, seed, small_ruleset,
 };
-use vyrds_rules::{Game, Move, MoveError};
+use vyrds_rules::{Game, Move, MoveError, Outcome};
 
 /// Player 1 goes out with 210 points while player 0 has 200 and holds Q and E.
 fn game_where_player_1_goes_out() -> Game {
@@ -247,4 +247,139 @@ fn a_full_tie_is_shared() {
     let result = game.result().unwrap();
     assert_eq!(result.final_scores, [296, 296]);
     assert_eq!(result.winners, [0, 1]);
+}
+
+/// Player 0 has 40 points and holds K and E, worth 6; player 1 has 12 points
+/// and holds F and H, worth 9. Player 0 is to move.
+fn game_where_player_0_leads() -> Game {
+    let tiles = [
+        ('A', 1, 40),
+        ('O', 1, 0),
+        ('K', 1, 5),
+        ('E', 1, 1),
+        ('C', 2, 6),
+        ('F', 1, 4),
+        ('H', 1, 5),
+    ];
+    let ruleset = small_ruleset(7, &tiles, 0, 4, 0);
+    let mut game = game_with_racks(&ruleset, &["AOKE", "CCFH"]);
+    play(&mut game, Move::Place(across("C4", "AO")));
+    play(&mut game, Move::Place(down("D5", "CC")));
+    game
+}
+
+// spec: game-end/a-player-may-resign
+#[test]
+fn a_resignation_in_a_two_player_game() {
+    let mut game = game_where_player_0_leads();
+    assert_eq!(game.scores(), [40, 12]);
+    assert!(game.result().is_none());
+
+    let outcome = game.apply(0, &Move::Resign, &AnyWord);
+
+    assert_eq!(outcome, Ok(Outcome::Resigned));
+    assert_eq!(game.scores(), [40, 12]);
+    let result = game.result().unwrap();
+    assert_eq!(result.final_scores, [34, 3]);
+    assert_eq!(result.resigned, Some(0));
+    assert_eq!(result.went_out, None);
+    assert_eq!(result.winners, [1]);
+}
+
+// spec: game-end/a-player-may-resign
+#[test]
+fn the_others_are_ranked_among_themselves() {
+    let tiles = [
+        ('A', 1, 30),
+        ('B', 1, 25),
+        ('K', 1, 5),
+        ('C', 2, 20),
+        ('F', 1, 4),
+        ('Z', 1, 45),
+        ('D', 1, 2),
+        ('E', 1, 1),
+    ];
+    let ruleset = small_ruleset(7, &tiles, 0, 3, 0);
+    let mut game = game_with_racks(&ruleset, &["ABK", "CCF", "ZDE"]);
+    play(&mut game, Move::Place(across("C4", "AB")));
+    play(&mut game, Move::Place(down("D5", "CC")));
+    play(&mut game, Move::Place(at(&[("E4", 'Z')])));
+    assert_eq!(game.scores(), [55, 65, 100]);
+    assert_eq!(game.to_move(), 0);
+
+    resign(&mut game, 2);
+
+    let result = game.result().unwrap();
+    assert_eq!(result.final_scores, [50, 61, 97]);
+    assert_eq!(result.resigned, Some(2));
+    assert_eq!(result.winners, [1]);
+}
+
+// spec: game-end/a-player-may-resign
+#[test]
+fn the_others_share_a_full_tie() {
+    let ruleset = classic();
+    let left = |game: &Game, player: usize| -> u32 {
+        game.rack(player)
+            .unwrap()
+            .iter()
+            .map(|tile| ruleset.tile_points(*tile))
+            .sum()
+    };
+    let mut game = game_where(&ruleset, 3, |game| {
+        left(game, 1) == left(game, 2) && left(game, 0) < left(game, 1)
+    });
+
+    resign(&mut game, 0);
+
+    let result = game.result().unwrap();
+    assert!(result.final_scores[0] > result.final_scores[1]);
+    assert_eq!(result.final_scores[1], result.final_scores[2]);
+    assert_eq!(result.resigned, Some(0));
+    assert_eq!(result.winners, [1, 2]);
+}
+
+// spec: game-end/a-player-may-resign
+#[test]
+fn a_tie_among_the_others_is_broken_by_the_score_before() {
+    let tiles = [
+        ('B', 1, 150),
+        ('C', 1, 155),
+        ('K', 1, 5),
+        ('F', 1, 157),
+        ('Q', 1, 10),
+        ('D', 1, 2),
+        ('Z', 3, 1),
+    ];
+    let ruleset = small_ruleset(7, &tiles, 0, 3, 0);
+    let mut game = game_with_racks(&ruleset, &["BCK", "FQD", "ZZZ"]);
+    play(&mut game, Move::Place(across("C4", "BC")));
+    play(&mut game, Move::Place(at(&[("D5", 'F')])));
+    assert_eq!(game.scores(), [305, 312, 0]);
+
+    resign(&mut game, 2);
+
+    let result = game.result().unwrap();
+    assert_eq!(result.final_scores, [300, 300, -3]);
+    assert_eq!(result.winners, [1]);
+}
+
+// spec: game-end/a-player-may-resign
+#[test]
+fn no_move_follows_a_resignation() {
+    let mut game = game_where_player_0_leads();
+    resign(&mut game, 0);
+    let before = game.clone();
+    let placement = from_rack(&game, 1, &cells("E4", true, 1));
+
+    for player in 0..2 {
+        for mv in [Move::Pass, Move::Resign, placement.clone()] {
+            assert_eq!(
+                game.apply(player, &mv, &AnyWord),
+                Err(MoveError::GameOver),
+                "{mv:?} by player {player}"
+            );
+        }
+    }
+    assert_eq!(game, before);
 }

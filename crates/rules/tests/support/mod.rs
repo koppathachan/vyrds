@@ -380,6 +380,14 @@ pub fn play_from_rack(game: &mut Game, cells: &[Cell]) -> (usize, Move) {
     play(game, mv)
 }
 
+/// Resigns for a player, whoever's turn it is, and returns the move as it
+/// would be stored.
+pub fn resign(game: &mut Game, player: usize) -> (usize, Move) {
+    game.apply(player, &Move::Resign, &AnyWord)
+        .unwrap_or_else(|error| panic!("player {player}'s resignation is refused: {error}"));
+    (player, Move::Resign)
+}
+
 /// Twelve lines that can be played in this order on the classic board with
 /// any tiles: eight of 7 tiles, then four of 6. They take 80 tiles in all.
 pub fn classic_lines() -> Vec<Vec<Cell>> {

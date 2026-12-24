@@ -1,3 +1,4 @@
+use super::result::Ending;
 use super::{GameResult, Move, MoveError, Outcome, ReplayError, StartError};
 use crate::bag::{Bag, Seed};
 use crate::board::{Board, Placement, Tile};
@@ -58,7 +59,8 @@ impl Game {
     ///
     /// The checks run in this order: the game is not over, the player is in
     /// the game, it is that player's turn, the tiles are in the rack, and
-    /// last the rules of the move itself.
+    /// last the rules of the move itself. A resignation needs only the first
+    /// two: any player of a running game may resign, whoever's turn it is.
     pub fn apply(
         &mut self,
         player: usize,
@@ -71,12 +73,16 @@ impl Game {
         let Some(rack) = self.racks.get(player) else {
             return Err(MoveError::NoSuchPlayer { player });
         };
-        if player != self.to_move {
-            return Err(MoveError::NotYourTurn {
-                to_move: self.to_move,
-            });
-        }
         let outcome = match mv {
+            Move::Resign => {
+                self.finish(Ending::Resigned(player));
+                return Ok(Outcome::Resigned);
+            }
+            _ if player != self.to_move => {
+                return Err(MoveError::NotYourTurn {
+                    to_move: self.to_move,
+                });
+            }
             Move::Place(placements) => {
                 let kept = without(rack, placements.iter().map(|p| p.tile.rack_tile()))?;
                 self.place(player, placements, kept, lexicon)?
@@ -176,7 +182,7 @@ impl Game {
         }
         self.passes = 0;
         if went_out {
-            self.finish(Some(player));
+            self.finish(Ending::WentOut(player));
         }
         Ok(Outcome::Placed {
             play,
@@ -211,7 +217,7 @@ impl Game {
     fn pass(&mut self) -> Outcome {
         self.passes += 1;
         if self.passes >= PASS_ROUNDS_TO_END * self.racks.len() {
-            self.finish(None);
+            self.finish(Ending::AllPassed);
         }
         Outcome::Passed
     }
@@ -222,12 +228,12 @@ impl Game {
         }
     }
 
-    fn finish(&mut self, went_out: Option<usize>) {
+    fn finish(&mut self, ending: Ending) {
         self.result = Some(GameResult::settle(
             &self.ruleset,
             &self.scores,
             &self.racks,
-            went_out,
+            ending,
         ));
     }
 }
