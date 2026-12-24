@@ -8,6 +8,7 @@ mod layout;
 
 use std::io::{self, BufRead, Write};
 
+use vyrds_lexicon::ListId;
 use vyrds_rules::{Game, Lexicon, Move, MoveError, Outcome, PlacementError, Ruleset, Seed, Tile};
 
 use crate::command::{self, Command, CommandError};
@@ -38,12 +39,15 @@ enum Refusal {
 ///
 /// Before each turn the screen is cleared and the person to move is asked to
 /// press Enter, so the rack of the person before is gone when they sit down.
-/// The seed is printed only once the game has ended.
+/// The seed is printed only once the game has ended, and with it the word
+/// list the game was judged by: `word_list` is the identity of a compiled
+/// list, and `None` says the words came from a plain text list.
 pub fn play<R: BufRead, W: Write>(
     ruleset: Ruleset,
     players: usize,
     seed: Seed,
     lexicon: &dyn Lexicon,
+    word_list: Option<ListId>,
     mut input: R,
     mut output: W,
 ) -> Result<Game, TableError> {
@@ -79,7 +83,7 @@ pub fn play<R: BufRead, W: Write>(
     if let Some(summary) = &last_move {
         writeln!(output, "{summary}")?;
     }
-    draw::ending(&mut output, &game, &seed)?;
+    draw::ending(&mut output, &game, &seed, word_list.as_ref())?;
     output.flush()?;
     Ok(game)
 }

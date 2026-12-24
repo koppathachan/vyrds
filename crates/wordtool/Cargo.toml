@@ -1,0 +1,24 @@
+[package]
+name = "vyrds-wordtool"
+version = "0.1.0"
+description = "The Vyrds word list build tool: three source files in, one compiled list out"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "vyrds-wordtool"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+vyrds-lexicon = { workspace = true }
+
+[dev-dependencies]
+sha2 = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[lints]
+workspace = true

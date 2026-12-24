@@ -15,7 +15,18 @@ use vyrds_rules::{Game, Ruleset, Seed, Tile};
 
 /// The files outside this crate that its tests read. A test reaches them
 /// only through [`outside`], so this list cannot drift from what is read.
-const OUTSIDE_PATHS: [&str; 2] = ["data/classic.json", "data/test-words.txt"];
+const OUTSIDE_PATHS: [&str; 4] = [
+    "data/classic.json",
+    "data/test-words.txt",
+    SHIPPED_WORDS,
+    SHIPPED_WORDS_HASH,
+];
+
+/// The compiled word list the terminal game reads by default.
+pub const SHIPPED_WORDS: &str = "data/words/vyrds-words-1.vwl";
+
+/// The hash file beside it: 64 hex digits, two spaces and the file name.
+pub const SHIPPED_WORDS_HASH: &str = "data/words/vyrds-words-1.vwl.sha256";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -64,7 +75,8 @@ pub fn small_game(seed: &Seed) -> Vec<String> {
     ]
 }
 
-/// The options that start a game on the shipped classic ruleset and word list.
+/// The options that start a game on the shipped classic ruleset and the
+/// tiny test word list.
 pub fn classic_game(seed: &Seed) -> Vec<String> {
     vec![
         "--ruleset".to_owned(),
@@ -74,6 +86,42 @@ pub fn classic_game(seed: &Seed) -> Vec<String> {
         "--seed".to_owned(),
         seed_hex(seed),
     ]
+}
+
+/// The options that start a game on the shipped classic ruleset and the
+/// shipped compiled word list.
+pub fn real_game(seed: &Seed) -> Vec<String> {
+    vec![
+        "--ruleset".to_owned(),
+        text(&outside("data/classic.json")),
+        "--words".to_owned(),
+        text(&outside(SHIPPED_WORDS)),
+        "--seed".to_owned(),
+        seed_hex(seed),
+    ]
+}
+
+/// The 64 hex digits in the hash file of the shipped compiled word list.
+pub fn shipped_words_hash() -> String {
+    let hash_file =
+        std::fs::read_to_string(outside(SHIPPED_WORDS_HASH)).expect("the hash file is read");
+    let (hex, _) = hash_file
+        .split_once("  ")
+        .expect("the hash file holds a hash, two spaces and a file name");
+    assert_eq!(hex.len(), 64, "{hex}");
+    assert!(
+        hex.chars()
+            .all(|digit| digit.is_ascii_digit() || ('a'..='f').contains(&digit)),
+        "{hex}"
+    );
+    hex.to_owned()
+}
+
+/// A file for one test, under Cargo's folder for test files.
+pub fn work_file(name: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("vyrds-cli");
+    std::fs::create_dir_all(&folder).expect("the work folder is made");
+    folder.join(name)
 }
 
 /// What people type, one turn after another: each turn is an Enter to take

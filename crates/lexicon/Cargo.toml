@@ -1,0 +1,17 @@
+[package]
+name = "vyrds-lexicon"
+version = "0.1.0"
+description = "The Vyrds word list: one compact file, its identity, lookups and pinning"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+brotli = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[lints]
+workspace = true

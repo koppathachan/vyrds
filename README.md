@@ -10,13 +10,14 @@ This repository holds the game itself, with no tie to any app that shows it.
 |---|---|---|
 | `crates/rules` | The rulebook as a pure library (`vyrds-rules`): board, tiles, bag, placement, scoring, turns, game end | Built |
 | `crates/cli` | The terminal game (`vyrds-cli`, program `vyrds`): a hot-seat game for two to four people | Built |
-| `crates/lexicon` | The word list reader | Planned |
+| `crates/lexicon` | The word list (`vyrds-lexicon`): one compact file, its identity, lookups, pinning, the word report record | Built |
+| `crates/wordtool` | The word list build tool (`vyrds-wordtool`) | Built |
 | `crates/server` | The game server and referee | Planned |
 | `crates/client` | What an app uses to talk to the server | Planned |
 | `crates/bridge` | Rust-to-Dart glue for the example app | Planned |
 | `proto/vyrds/v1` | The wire contract | Planned |
 | `flutter/vyrds_ui` | The game widget | Planned |
-| `data` | Board layout, tile set and word list as data files | In progress |
+| `data` | Board layout, tile set and word list as data files | Built |
 | `openspec` | Specs and changes | |
 
 ## Rules of the house
@@ -43,9 +44,9 @@ Each person presses Enter to take their turn, then types one command:
 | `pass` | Gives up the turn |
 | `help` | Shows the commands |
 
-Options: `--players <2|3|4>`, `--ruleset <path>`, `--words <path>`, `--seed <64 hex digits>`, `--help`. The seed is printed when the game ends, so the game can be played again.
+Options: `--players <2|3|4>`, `--ruleset <path>`, `--words <path>`, `--seed <64 hex digits>`, `--help`. The seed and the word list's identity are printed when the game ends, so the game can be played again.
 
-The default word list, `data/test-words.txt`, is a tiny test list of a few hundred common words, so many good words are refused. A real word list is later work.
+The default word list is the real one, `data/words/vyrds-words-1.vwl`: 194,148 English words of 2 to 15 letters, built from the Wordnik wordlist (MIT) and Vyrds's own additions. `--words` also takes a plain text file with one word per line. See [data/words/README.md](data/words/README.md).
 
 ## Build
 

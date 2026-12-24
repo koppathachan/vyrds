@@ -40,7 +40,15 @@ where
         Some(seed) => seed,
         None => random_seed()?,
     };
-    table::play(ruleset, options.players, seed, &words, input, output)?;
+    table::play(
+        ruleset,
+        options.players,
+        seed,
+        &words,
+        words.identity(),
+        input,
+        output,
+    )?;
     Ok(())
 }
 

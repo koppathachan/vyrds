@@ -5,7 +5,8 @@ Everything a game needs that is a number, not a rule.
 | File | What it is |
 |---|---|
 | `classic.json` | The classic ruleset: a 15×15 board, 100 tiles, a rack of 7, an all-tiles bonus of 50 |
-| `test-words.txt` | A tiny word list for tests and the terminal game: common words written for this repository, one per line, upper case. Not a real word list |
+| `test-words.txt` | A tiny word list for tests: common words written for this repository, one per line, upper case. Not a real word list |
+| `words/` | The real word list: its sources, its licence and the compiled file. See [words/README.md](words/README.md) |
 
 ## Ruleset file format (`"format": 1`)
 

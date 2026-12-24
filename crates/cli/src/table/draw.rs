@@ -1,5 +1,6 @@
 use std::io::{self, Write};
 
+use vyrds_lexicon::ListId;
 use vyrds_rules::{Cell, CellBonus, Game, PlacedTile, Seed, Tile};
 
 const PLAIN: char = '.';
@@ -27,9 +28,15 @@ pub(super) fn turn(output: &mut impl Write, game: &Game, player: usize) -> io::R
     writeln!(output, "Player {}'s rack: {}", player + 1, rack.join(" "))
 }
 
-/// The last screen: how the game ended, the final scores, who won, and the
-/// seed, which is safe to show now.
-pub(super) fn ending(output: &mut impl Write, game: &Game, seed: &Seed) -> io::Result<()> {
+/// The last screen: how the game ended, the final scores, who won, and what
+/// replays the game: the word list it was judged by and the seed, which is
+/// safe to show now.
+pub(super) fn ending(
+    output: &mut impl Write,
+    game: &Game,
+    seed: &Seed,
+    word_list: Option<&ListId>,
+) -> io::Result<()> {
     let Some(result) = game.result() else {
         return Ok(());
     };
@@ -51,6 +58,15 @@ pub(super) fn ending(output: &mut impl Write, game: &Game, seed: &Seed) -> io::R
     match winners.as_slice() {
         [winner] => writeln!(output, "Winner: {winner}")?,
         shared => writeln!(output, "Shared win: {}", shared.join(" and "))?,
+    }
+    match word_list {
+        Some(id) => writeln!(
+            output,
+            "Word list: version {}, sha256 {}",
+            id.version,
+            id.hash_hex()
+        )?,
+        None => writeln!(output, "Word list: a plain text list, which has no version")?,
     }
     write!(output, "Seed: ")?;
     for byte in seed.0 {
