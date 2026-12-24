@@ -1,0 +1,43 @@
+# Vyrds
+
+An English tile word game. This repo holds the rules engine and, later, the word list, the server, the client and the Flutter widget. Work goes through OpenSpec changes and small pull requests; the owner approves every merge.
+
+## Layering (never break)
+
+- This repo never depends on vyajena code and never on OpenMLS, directly or through another crate.
+- `crates/rules` (package `vyrds-rules`) has no dependencies: no third-party crate and no other workspace crate. `cargo tree -p vyrds-rules` lists one line.
+- `crates/rules` is pure: no network, no clock, no storage, no crypto, no file parsing, and no randomness other than the seed it is given.
+- A player is an index, never an identity.
+- A game is the fold of its seed and its moves. An illegal move changes nothing.
+- The board layout, tile counts and tile points are data in `data/`. They reach the rules crate as plain values; parsing a file belongs in another crate.
+- Arrows point one way: `rules` ← `lexicon` ← `server` / `client` ← `bridge`. A lower layer never imports a higher one.
+
+## Wording (trademark care)
+
+Applies to code, comments, docs, specs, data files, commit messages, branch names and pull requests.
+
+- Never write the trademarked name of the classic crossword board game (eight letters: it starts with `Scra` and ends with `bble`). Not as a comparison, not in a link, not in a file name.
+- Never use that game's printed names for its bonus squares (the four phrases made of "double" or "triple", then "word" or "letter", then "score"), nor its five-letter nickname for playing a whole rack at once (it starts with `bin` and ends with `go`).
+- Say instead: **word multiplier**, **letter multiplier**, **all-tiles bonus**, bonus cell, the classic layout, the classic tile set.
+- To cite a web page whose address holds the name, link it by a permanent id that does not (for Wikipedia, `?oldid=<revision>`).
+
+## Standards
+
+The Rust standard is installed in `.claude/rules/stds-rust` (reference: the `stds-rust` skill). It applies in full, with two exceptions for `crates/rules` only, both forced by the no-dependency rule:
+
+- Errors there are hand-written enums that implement `std::error::Error` and `Display`; no `thiserror`.
+- It does not log; no `tracing`.
+
+Tests live only in `<crate>/tests/`, never in source files. A test that covers a spec requirement names it: `// spec: <capability>/<title-slug>`.
+
+Definition of done:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
+## Repository
+
+`koppathachan/vyrds` on GitHub is private. Never change its visibility.
