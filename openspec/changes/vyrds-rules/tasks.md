@@ -21,7 +21,7 @@
 
 ## 4. Bag and racks
 
-- [ ] 4.1 Add the seeded generator chosen in design decision D5, with its published reference values as a test (waits for the owner's answer to D5)
+- [ ] 4.1 Add the seeded generator of design decision D5: the ChaCha20 block function keyed by the seed, read as 32-bit words, with the RFC 8439 block test values as a test
 - [ ] 4.2 Add the `bag` module: the bag in ruleset order, the unbiased shuffle, draws from the front, the reshuffle after an exchange
 - [ ] 4.3 Record the bag order of the all-zero seed with the classic ruleset as a golden test
 - [ ] 4.4 Test `bag-and-racks/the-bag-comes-from-a-seed` and `draws-are-deterministic`

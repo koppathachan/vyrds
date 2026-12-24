@@ -7,6 +7,7 @@ An English tile word game. This repo holds the rules engine and, later, the word
 - This repo never depends on vyajena code and never on OpenMLS, directly or through another crate.
 - `crates/rules` (package `vyrds-rules`) has no dependencies: no third-party crate and no other workspace crate. `cargo tree -p vyrds-rules` lists one line.
 - `crates/rules` is pure: no network, no clock, no storage, no crypto, no file parsing, and no randomness other than the seed it is given.
+- One allowed use of cipher arithmetic in `crates/rules`: the bag order comes from the seed through a ChaCha20 keystream (owner's decision, 2026-12-24). No keys of people, no signing, no encryption there.
 - A player is an index, never an identity.
 - A game is the fold of its seed and its moves. An illegal move changes nothing.
 - The board layout, tile counts and tile points are data in `data/`. They reach the rules crate as plain values; parsing a file belongs in another crate.

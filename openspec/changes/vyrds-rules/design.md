@@ -69,20 +69,17 @@ Only facts were taken. Quackle and Macondo are GPL-licensed; no code or file of 
 - Modules by domain: `ruleset`, `board` (cells, placement, words formed), `scoring`, `bag` (generator, shuffle, draws), `game` (turns, moves, replay, end), `lexicon` (the trait). `Lexicon` is implemented for the standard sets of strings, which is all the test list needs.
 - Errors are hand-written enums, one per domain, with the reason and the cell or word at fault. No `thiserror`, because of the no-dependency rule.
 
-### D5. The bag generator — needs the owner's answer
+### D5. The bag generator is a ChaCha20 keystream
 
-The bag order comes from the seed by a fixed formula. The formula is frozen once games are stored: changing it later changes how every stored game replays. So it is worth choosing once. The seed is 32 bytes either way.
+Decided by the owner on 2026-12-24: **ChaCha20**. The bag order comes from the seed by a fixed formula. The formula is frozen once games are stored: changing it later changes how every stored game replays.
 
-| | A. ChaCha20 keystream (proposed) | B. xoshiro256\*\* |
-|---|---|---|
-| What it is | The ChaCha20 block function from RFC 8439, written in the rules crate, about 60 lines, checked against the RFC's test values | A small well-known generator, about 15 lines |
-| Can a player work out the rest of the bag from the tiles they have seen? | No | In theory yes: it is not built to resist that. Hard in practice, because a player sees letters, not numbers |
-| Fits "no crypto in the rules crate"? | It bends it: cipher arithmetic, though no keys, no signing, nothing about identity | Yes |
-| Cost to change later | — | Every stored game replays differently |
+- **The stream:** the ChaCha20 block function from RFC 8439, 20 rounds, written in the rules crate. The key is the 32-byte seed, the nonce is 12 zero bytes, and the block counter starts at 0. The keystream is read as 32-bit little-endian words, in order.
+- **Why:** the server's whole job is to keep the bag secret, and the bag is only as secret as this formula. A player who studies the tiles they have seen cannot work out the rest.
+- **The "no crypto" rule:** this is cipher arithmetic with no keys of people, no signing and nothing about identity. `CLAUDE.md` records it as the one allowed use.
+- **Checked against:** the block function test values in RFC 8439, as a test.
+- **Alternative:** xoshiro256\*\*, about 15 lines. Rejected: it is not built to resist a player predicting the bag, and the cost of changing later is every stored game.
 
-Proposed: **A**. The server's whole job is to keep the bag secret, and the bag is only as secret as this formula. B is the literal reading of the "no crypto" rule and is fine for the hot-seat game; it is the weaker choice once a server holds games for strangers.
-
-Both use the same shuffle: the bag starts in ruleset order (each letter repeated by its count, then the blanks), then a Fisher–Yates shuffle with unbiased bounded draws (rejection sampling, never a plain remainder). An exchange returns tiles to the bag and reshuffles it with the same stream, so the stream position is part of the game state. The specs are written so that they hold for A and for B.
+The shuffle: the bag starts in ruleset order (each letter repeated by its count, then the blanks), then a Fisher–Yates shuffle from the last position down, with unbiased bounded draws (rejection sampling, never a plain remainder). An exchange returns tiles to the bag and reshuffles it with the same stream, so the stream position is part of the game state.
 
 ### D6. Exchange and pass
 
@@ -117,8 +114,8 @@ The rules sheet ends a stuck game "when all possible plays have been made". Dete
 
 ## Risks / Trade-offs
 
-- **[The generator choice is permanent in practice]** → D5 is decided before any code; a golden test pins the bag order for a fixed seed.
-- **[A hand-written generator has a bug]** → A is checked against the RFC 8439 test values; B against its reference values.
+- **[The generator choice is permanent in practice]** → D5 was decided before any code; a golden test pins the bag order for a fixed seed.
+- **[A hand-written generator has a bug]** → it is checked against the RFC 8439 test values, and a golden test pins the bag order.
 - **[The classic layout draws a complaint]** → accepted by the owner (O14). The layout is one data file. The 2003 rules sheet states that the publisher claims the board design and the tile designs as trademarks in the United States and Canada, which is worth knowing before a store release.
 - **[The pass rule differs from other games]** → it is one constant in one function, covered by its own requirement.
 - **[No shrinking in property tests]** → cases are small (short games on small boards), and the failing seed is printed.
@@ -127,6 +124,6 @@ The rules sheet ends a stuck game "when all possible plays have been made". Dete
 
 ## Open Questions
 
-1. **D5: generator A (ChaCha20, proposed) or B (xoshiro256\*\*)?** Task 4.1 waits for this.
+None. D5 was answered by the owner (ChaCha20).
 
 Decided here unless the owner says no: the rack size and the bonus are data (D1); the data file is JSON (D2); only passes end a stuck game, two rounds of them (D7).
