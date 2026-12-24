@@ -86,12 +86,18 @@ void main() {
   });
 
   // spec: game-widget/the-widget-talks-only-to-a-gamebackend
-  test('the package has no generated code and no example app', () {
+  test('the package has no generated code, and its library knows neither the '
+      'example app nor the bridge', () {
     final generated = _libFiles().where(
       (file) =>
           file.path.endsWith('.g.dart') || file.path.endsWith('.freezed.dart'),
     );
     expect(generated, isEmpty);
-    expect(Directory('example').existsSync(), isFalse);
+    for (final file in _libFiles()) {
+      final text = file.readAsStringSync();
+      for (final name in ['vyrds_ui_example', 'flutter_rust_bridge']) {
+        expect(text.contains(name), isFalse, reason: '${file.path}: $name');
+      }
+    }
   });
 }

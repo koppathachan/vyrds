@@ -1,0 +1,22 @@
+PODS:
+  - Flutter (1.0.0)
+  - vyrds_bridge (0.0.1):
+    - Flutter
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - vyrds_bridge (from `.symlinks/plugins/vyrds_bridge/ios`)
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  vyrds_bridge:
+    :path: ".symlinks/plugins/vyrds_bridge/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  vyrds_bridge: 7e2316b4bcee407405de9095b8ab4c6136d905dc
+
+PODFILE CHECKSUM: d1e0e98b403ee99d71606c2f1cfbcbe286f42c05
+
+COCOAPODS: 1.16.2

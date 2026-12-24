@@ -1,0 +1,35 @@
+[package]
+name = "vyrds-bridge"
+version = "0.1.0"
+description = "The glue between the Vyrds game client and the example app: flutter_rust_bridge bindings and value mapping, and nothing of the game"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+flutter_rust_bridge = "=2.12.0"
+thiserror = { workspace = true }
+tokio-stream = { workspace = true }
+vyrds-client = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[dev-dependencies]
+toml = { workspace = true }
+vyrds-lexicon = { workspace = true }
+
+# This crate cannot inherit the workspace's lint table: the generated glue
+# of flutter_rust_bridge needs unsafe code, and a crate that inherits the
+# table cannot change one lint of it. Every other lint is the workspace's.
+# Unsafe code is still denied here; src/lib.rs lifts that for the generated
+# module alone.
+[lints.rust]
+unsafe_code = "deny"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

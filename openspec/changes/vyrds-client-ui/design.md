@@ -150,6 +150,29 @@ Three screens: settings, a lobby, and the game screen from `vyrds_ui`.
 - The example app: one integration test, run on an iOS simulator against a local server: two profiles open and join a game, a word is placed by drag and drop, and the game is played to its end. It is run by hand for this change and is not part of CI, which has no simulator and no server.
 - CI gains a Flutter job: `flutter analyze` and `flutter test` for the package and the example app.
 
+### D12. Decided while building
+
+- **`seat_key` returns a result.** HKDF's expand step is fallible in its type; the error cannot happen for 32 bytes. Frozen value: root `00..1f` and game id `a0..af` give the public key `b317a2e9…54edc3c2`, checked against a second implementation.
+- **The refusal table lives in `vyrds-proto`**, so the client's preview and the server's referee answer in one shape.
+- **The preview sits on `Table`**, which holds the last view and a board validated once; `Session::preview` is what a bridge calls.
+- **A late view is dropped.** A view with fewer moves, or the same moves and fewer seats taken, than the one held is not adopted.
+- **Link timings:** connect 10 s, a call 20 s, keep-alive 30 s / 10 s. An address that is not `https://` is refused before anything is sent.
+- **The client does not log.** The root secret is wiped from memory when dropped (`zeroize`).
+- **The bridge denies `unsafe` too**, and lifts it for the generated module alone. Its lint table is a copy of the workspace's, because a crate that inherits the table cannot change one lint.
+- **The builder package is named `vyrds_bridge`:** on iOS the bindings open a framework named after the pod.
+- **Cargokit is patched in two places,** both noted in `rust_builder/README.md`: a hyphen in the crate's package name, and the `exec` call that Gradle 9 removed.
+- **A watch that ends is started again** by `BridgeBackend` after two seconds; a failed call becomes a refusal with the reason `linkFailed`.
+- **The example's screens talk to a small Dart interface over the bridge,** so `flutter test` runs with no native library.
+- **In the integration test, a seat with no word exchanges four tiles** when the bag allows it, so two poor racks cannot end the game before a word is placed.
+- **iOS 15 is the example's lowest target;** Android gets `minSdk` 24, `compileSdk` 36 and the `INTERNET` permission.
+- **The widget package's test no longer forbids an `example` folder.** It checks that nothing under `lib/` names the example app or the bridge.
+
+### D13. What was run for this change
+
+- **iOS simulator (iOS 26.5):** the integration test passed against a local server on loopback: two profiles, one word placed by drag and drop, passes to the end, final scores and the winner shown. The app was also opened by hand and the board looked at.
+- **Android:** `flutter build apk --debug` succeeded, with the Rust library for three architectures inside. The app was not started on an emulator or a device.
+- **Not run:** a physical iPhone; `flutter build ios --simulator` without a device id, which stops at a check of the Flutter framework with this Xcode.
+
 ## Risks / Trade-offs
 
 - **[The root secret in memory is lost when the example app closes]** → accepted for an example; a host app keeps it in its key store.

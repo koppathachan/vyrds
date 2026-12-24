@@ -29,18 +29,18 @@
 
 ## 4. The bridge and the example app
 
-- [ ] 4.1 Add `crates/bridge` (package `vyrds-bridge`) with `flutter_rust_bridge` 2.12.0, its own lint table, and the API: open a game, read an invite, join, and a seat handle with sync, the snapshot stream, preview, place, exchange, pass and resign
-- [ ] 4.2 Create `flutter/vyrds_ui/example` for iOS and Android with `flutter_rust_bridge` 2.12.0 and the `rust_builder` folder pointed at `crates/bridge`; generate and commit the bindings
-- [ ] 4.3 Add `BridgeBackend` and its mapping, the settings screen, the two profiles and the lobby
-- [ ] 4.4 Test `example-app/the-example-app-implements-gamebackend-through-the-bridge` (the mapping) and `example-app/the-bridge-holds-glue-only` (the versions, the lint tables)
-- [ ] 4.5 Add the integration test for `example-app/the-example-app-plays-a-real-game-against-a-local-server` and the script that starts a local server for it
-- [ ] 4.6 Run the integration test on an iOS simulator against a local server; build the Android app if the machine allows it; record what was run
-- [ ] 4.7 Add the Flutter job to CI: `flutter analyze` and `flutter test` for the package and the example app
+- [x] 4.1 Add `crates/bridge` (package `vyrds-bridge`) with `flutter_rust_bridge` 2.12.0, its own lint table, and the API: open a game, read an invite, join, and a seat handle with sync, the snapshot stream, preview, place, exchange, pass and resign
+- [x] 4.2 Create `flutter/vyrds_ui/example` for iOS and Android with `flutter_rust_bridge` 2.12.0 and the `rust_builder` folder pointed at `crates/bridge`; generate and commit the bindings
+- [x] 4.3 Add `BridgeBackend` and its mapping, the settings screen, the two profiles and the lobby
+- [x] 4.4 Test `example-app/the-example-app-implements-gamebackend-through-the-bridge` (the mapping) and `example-app/the-bridge-holds-glue-only` (the versions, the lint tables)
+- [x] 4.5 Add the integration test for `example-app/the-example-app-plays-a-real-game-against-a-local-server` and the script that starts a local server for it
+- [x] 4.6 Run the integration test on an iOS simulator against a local server; build the Android app if the machine allows it; record what was run
+- [x] 4.7 Add the Flutter job to CI: `flutter analyze` and `flutter test` for the package and the example app
 
 ## 5. Done
 
-- [ ] 5.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
-- [ ] 5.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone
-- [ ] 5.3 `flutter analyze` and `flutter test` pass for the package and the example app
-- [ ] 5.4 `openspec validate vyrds-client-ui --strict` passes
-- [ ] 5.5 Update `README.md`, `CLAUDE.md` and `openspec/config.yaml`
+- [x] 5.1 `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings` and `cargo test --workspace --locked` pass
+- [x] 5.2 `cargo tree -p vyrds-rules` lists `vyrds-rules` alone
+- [x] 5.3 `flutter analyze` and `flutter test` pass for the package and the example app
+- [x] 5.4 `openspec validate vyrds-client-ui --strict` passes
+- [x] 5.5 Update `README.md`, `CLAUDE.md` and `openspec/config.yaml`

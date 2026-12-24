@@ -6,7 +6,10 @@ context: |
   crates/lexicon (vyrds-lexicon) is the word list: one compact file, its identity, lookups. crates/wordtool builds it from data/words.
   proto/vyrds/v1 is the wire contract; crates/proto (vyrds-proto) holds its committed generated code. crates/server (vyrds-server) is
   the referee: tonic over TLS, SQLite, no accounts, a seat is one Ed25519 key per game. crates/ruleset-file reads data/classic.json.
-  Planned, not built yet: crates/client, crates/bridge, flutter/vyrds_ui.
+  crates/client (vyrds-client) is what an app plays with: a seat key per game from a root secret, invites, names encrypted
+  between players, the preview of a move, one seat's session over TLS. flutter/vyrds_ui is the game widget, a pure Dart package
+  behind an abstract GameBackend; flutter/vyrds_ui/example is a small app that plays through crates/bridge (vyrds-bridge,
+  flutter_rust_bridge 2.12.0, generated bindings committed, the one crate where unsafe is allowed).
   Layering: this repo never depends on vyajena code or on OpenMLS. crates/rules has no dependencies at all
   (no third-party crates, no other workspace crate) and does no I/O: no network, clock, storage or crypto, and no
   randomness other than the seed it is given. A player is an index, never an identity.
