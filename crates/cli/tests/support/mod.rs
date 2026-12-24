@@ -5,7 +5,7 @@
     reason = "shared test helpers"
 )]
 
-use std::io::{Cursor, Write};
+use std::io::{Cursor, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
@@ -164,12 +164,18 @@ pub fn program_in(folder: &Path, args: &[String], typed: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the program starts");
-    child
+    let fed = child
         .stdin
         .take()
         .expect("the program has an input")
-        .write_all(typed.as_bytes())
-        .expect("the program reads its input");
+        .write_all(typed.as_bytes());
+    if let Err(error) = fed {
+        assert_eq!(
+            error.kind(),
+            ErrorKind::BrokenPipe,
+            "the program reads its input, or ends before it does"
+        );
+    }
     child.wait_with_output().expect("the program ends")
 }
 
