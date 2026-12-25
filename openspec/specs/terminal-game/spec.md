@@ -2,10 +2,9 @@
 
 ## Purpose
 The hot-seat terminal game: its files, its turn loop and its seed.
-
 ## Requirements
 ### Requirement: The terminal game loads its ruleset and word list from files
-The terminal game SHALL read the ruleset from a JSON data file and the word list from a text file with one word per line, and pass both to the rules crate as plain values. By default it reads `data/classic.json` and `data/test-words.txt`. A file that is missing or malformed MUST end the program with a message that names the file and the problem, without a panic.
+The terminal game SHALL read the ruleset from a JSON data file and the word list from a file, and pass both to the rules crate as plain values. The word list file is either a compiled word list or a text file with one word per line; the terminal game tells them apart by the magic at the start of a compiled list. By default it reads `data/classic.json` and `data/words/vyrds-words-1.vwl`. A file that is missing or malformed MUST end the program with a message that names the file and the problem, without a panic.
 
 #### Scenario: The shipped classic file loads
 - **WHEN** the terminal game loads `data/classic.json`
@@ -18,6 +17,18 @@ The terminal game SHALL read the ruleset from a JSON data file and the word list
 #### Scenario: A malformed file is reported
 - **WHEN** a person starts the terminal game with a ruleset file that uses a cell symbol missing from its legend
 - **THEN** the program ends with a message naming the file and the symbol, and with a failing exit status
+
+#### Scenario: The default word list is the real one
+- **WHEN** a terminal game is started with no `--words` option and the first person places a word that is in the shipped list and not in the tiny test list
+- **THEN** the move is accepted
+
+#### Scenario: A plain text word list still loads
+- **WHEN** a person starts the terminal game with `--words` naming a text file with one word per line
+- **THEN** the game is judged by those words
+
+#### Scenario: A damaged compiled list is reported
+- **WHEN** a person starts the terminal game with `--words` naming a compiled word list that is cut short
+- **THEN** the program ends with a message naming the file and the problem, and with a failing exit status
 
 ### Requirement: Players take turns at one terminal
 The terminal game SHALL let two to four people play a whole game at one terminal: on each turn it shows the board, the scores, the number of tiles in the bag and the mover's rack, and takes one command to place tiles, to exchange tiles or to pass. A refused move MUST show its reason and leave the same person to move. One person's rack MUST NOT stay on the screen when the next person's turn begins.
@@ -52,4 +63,22 @@ The terminal game SHALL take its seed from the `--seed` option or, without it, f
 #### Scenario: The seed is shown at the end
 - **WHEN** a terminal game started without `--seed` ends
 - **THEN** it prints the seed it used, so the game can be replayed
+
+### Requirement: The terminal game names the word list it used
+The terminal game SHALL print, when a game ends and beside the seed, the identity of the word list the game was judged by: its version and its hash for a compiled list. For a plain text list it SHALL say that the list has no version. A seed replays a game only with the same word list.
+
+#### Scenario: A compiled list is named at the end
+- **WHEN** a terminal game judged by a compiled list of version 1 ends
+- **THEN** it prints the version 1 and the 64 hex digits of the list's hash
+
+#### Scenario: A plain text list has no version
+- **WHEN** a terminal game judged by a plain text list ends
+- **THEN** it prints that the word list has no version
+
+### Requirement: A person may resign at the terminal
+The terminal game SHALL take the command `resign` from the person whose turn it is, end the game, and print the final scores and the winner as for any ended game, naming the person who resigned.
+
+#### Scenario: A resignation ends a terminal game
+- **WHEN** the first person types `resign` on their first turn in a two-person game
+- **THEN** the terminal says that player 1 resigned, prints the final scores and names player 2 as the winner
 
