@@ -36,9 +36,11 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 vyrds-client = { path = "crates/client" }
 vyrds-lexicon = { path = "crates/lexicon" }
 vyrds-proto = { path = "crates/proto" }
+vyrds-referee = { path = "crates/referee" }
 vyrds-rules = { path = "crates/rules" }
 vyrds-ruleset-file = { path = "crates/ruleset-file" }
 vyrds-server = { path = "crates/server" }
+vyrds-table = { path = "crates/table" }
 zeroize = "1"
 
 [workspace.lints.rust]

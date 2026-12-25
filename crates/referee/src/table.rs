@@ -6,8 +6,8 @@ use vyrds_proto::convert::ConvertError;
 use vyrds_proto::v1;
 use vyrds_rules::{Game, Move, MoveError, Outcome, ReplayError, Ruleset};
 
-use super::error::RefereeError;
-use super::record::{Change, GameRecord, StoredGame};
+use crate::error::RefereeError;
+use crate::record::{Change, GameRecord, StoredGame};
 
 /// A turn that has just begun for a seat with a knock handle: the handle to
 /// knock, and the game's count of moves for the log.
@@ -29,7 +29,7 @@ impl fmt::Debug for Knock {
 }
 
 /// What became of a move the rules were asked to play.
-pub(super) enum Played {
+pub(crate) enum Played {
     /// The move is in the game held by the table; this is what to store.
     Accepted(Change),
     Refused(MoveError),
@@ -171,13 +171,13 @@ impl<'a> Table<'a> {
     }
 
     /// Makes a change of seats or handles on the record held here.
-    pub(super) fn record_changed(&mut self, change: &Change) {
+    pub(crate) fn record_changed(&mut self, change: &Change) {
         change.apply_to(&mut self.record);
     }
 
     /// Plays a move for a seat in the game held here. A refused move
     /// changes nothing.
-    pub(super) fn play(
+    pub(crate) fn play(
         &mut self,
         seat: usize,
         message: &v1::Move,

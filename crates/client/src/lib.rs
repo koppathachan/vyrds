@@ -14,19 +14,24 @@
 //!   and the answers as plain values.
 //!
 //! The crate is a pure core and a thin transport. [`keys`], [`invite`],
-//! [`names`], [`requests`] and [`table`] do no I/O, read no clock and draw
-//! no random bytes; a test scans their sources to keep it so. [`transport`]
-//! is the only module that does I/O, and [`session`] ties the others
-//! together and is the only one that asks the operating system for random
-//! bytes.
+//! [`names`] and [`requests`] do no I/O, read no clock and draw no random
+//! bytes; a test scans their sources to keep it so. [`transport`] is the
+//! only module that does I/O, and [`session`] ties the others together and
+//! is the only one that asks the operating system for random bytes.
+//!
+//! The snapshot and the preview are the crate `vyrds-table`, which this
+//! crate holds no copy of; [`table`] is that crate under its old path. A
+//! program that reads views it carried over its own channel uses that
+//! crate alone and builds no transport.
 
 pub mod invite;
 pub mod keys;
 pub mod names;
 pub mod requests;
 pub mod session;
-pub mod table;
 pub mod transport;
+
+pub use vyrds_table as table;
 
 pub use invite::{Invite, InviteError};
 pub use keys::{GameId, KeyError, RootSecret, seat_key};

@@ -14,10 +14,12 @@
 //! - [`dev_cert`]: a self-signed certificate for local play.
 //! - [`knock::KnockTarget`] and [`knock::GrpcKnock`]: where turn knocks go.
 //!
+//! Every decision is made by the crate `vyrds-referee`, which this crate
+//! holds no copy of; [`referee`] is that crate under its old path.
+//!
 //! Internal API, public so that the tests in `tests/` can drive it; it is
 //! not for other crates and may change:
 //!
-//! - [`referee`]: every decision, with no I/O.
 //! - [`store`]: the SQLite database.
 //! - [`service::Hub`] and [`service::status_for`]: the hub that wakes
 //!   watchers, and the status of a refused request.
@@ -25,9 +27,10 @@
 pub mod config;
 pub mod dev_cert;
 pub mod knock;
-pub mod referee;
 pub mod service;
 pub mod store;
+
+pub use vyrds_referee as referee;
 
 pub use config::{ConfigError, KnockSettings, Settings, TlsSettings};
 pub use service::{Running, ServeError, Service, ServiceError, StartError, start};

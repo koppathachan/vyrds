@@ -13,8 +13,8 @@
 mod error;
 
 use ed25519_dalek::{Signer, SigningKey};
-use prost::Message;
-use vyrds_proto::signing::{Call, signed_bytes};
+use vyrds_proto::Message;
+use vyrds_proto::signing::{Call, signed_payload};
 use vyrds_proto::v1;
 use vyrds_rules::Move;
 
@@ -92,10 +92,5 @@ pub fn set_knock_handle(
 }
 
 fn signed(key: &SigningKey, call: Call, body: &impl Message) -> v1::SignedPayload {
-    let payload = body.encode_to_vec();
-    let signature = key.sign(&signed_bytes(call, &payload));
-    v1::SignedPayload {
-        signature: signature.to_bytes().to_vec(),
-        payload,
-    }
+    signed_payload(call, body, |bytes| key.sign(bytes).to_bytes())
 }

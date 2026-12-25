@@ -4,8 +4,8 @@ use sha2::{Digest, Sha256};
 use vyrds_proto::signing::{Call, signed_bytes};
 use vyrds_proto::v1;
 
-use super::error::RefereeError;
-use super::record::{
+use crate::error::RefereeError;
+use crate::record::{
     GAME_ID_LEN, GameId, GameRecord, HASH_LEN, JOIN_SECRET_LEN, MAX_HANDLE_LEN, MAX_NAME_LEN,
     PUBLIC_KEY_LEN, SIGNATURE_LEN,
 };

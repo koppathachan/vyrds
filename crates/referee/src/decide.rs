@@ -7,12 +7,12 @@ use vyrds_proto::refusal;
 use vyrds_proto::v1;
 use vyrds_rules::{Move, Ruleset, Seed};
 
-use super::error::RefereeError;
-use super::record::{
+use crate::error::RefereeError;
+use crate::record::{
     Change, GAME_ID_LEN, GameId, GameRecord, HASH_LEN, JOIN_SECRET_LEN, SEED_LEN, StoredGame,
 };
-use super::request::{JoinRequest, SeatRequest, sha256};
-use super::table::{Knock, Played, Table};
+use crate::request::{JoinRequest, SeatRequest, sha256};
+use crate::table::{Knock, Played, Table};
 
 const MIN_PLAYERS: u32 = 2;
 const MAX_PLAYERS: u32 = 4;

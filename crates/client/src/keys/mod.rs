@@ -26,9 +26,7 @@ use sha2::Sha256;
 use zeroize::{Zeroize, Zeroizing};
 
 pub use error::KeyError;
-
-/// The bytes of a game id.
-pub const GAME_ID_LEN: usize = 16;
+pub use vyrds_table::{GAME_ID_LEN, GameId};
 
 /// The bytes of a root secret.
 pub const ROOT_SECRET_LEN: usize = 32;
@@ -38,9 +36,6 @@ pub const ROOT_SECRET_LEN: usize = 32;
 pub const SEAT_KEY_INFO: &[u8] = b"vyrds seat key v1";
 
 const SEED_LEN: usize = 32;
-
-/// Which game: the 16 random bytes the server drew for it.
-pub type GameId = [u8; GAME_ID_LEN];
 
 /// A player's root secret. It is never sent anywhere; only keys derived
 /// from it leave this module.

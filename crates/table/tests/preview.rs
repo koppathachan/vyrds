@@ -3,11 +3,11 @@ mod support;
 use support::{
     across, active_view, blank, ended_view, letter, small_ruleset, small_words, table, view_after,
 };
-use vyrds_client::table::{Preview, Refusal, RefusalReason};
 use vyrds_lexicon::WordList;
 use vyrds_proto::refusal::refusal_for;
 use vyrds_proto::v1;
 use vyrds_rules::{Board, Cell, MoveError, PlacementError, ScoredWord, Tile, evaluate};
+use vyrds_table::{Preview, Refusal, RefusalReason};
 
 fn word(text: &str, row: usize, col: usize, across: bool, score: u32) -> ScoredWord {
     ScoredWord {
@@ -23,7 +23,7 @@ fn as_the_server_says(error: MoveError) -> Refusal {
     Refusal::from(&refusal_for(&error))
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn with_the_word_list_a_preview_gives_the_words_and_the_score() {
     let words = small_words();
@@ -41,7 +41,7 @@ fn with_the_word_list_a_preview_gives_the_words_and_the_score() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_preview_scores_as_the_rules_do_on_the_board_of_the_view() {
     let words = small_words();
@@ -73,7 +73,7 @@ fn a_preview_scores_as_the_rules_do_on_the_board_of_the_view() {
     assert_eq!(both_ways.word.as_deref(), Some("CA"));
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_whole_rack_earns_the_all_tiles_bonus() {
     let table = table(&active_view("CASTERS"));
@@ -86,7 +86,7 @@ fn a_whole_rack_earns_the_all_tiles_bonus() {
     assert_eq!(preview.score, 72);
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_bad_word_is_refused_and_named() {
     let table = table(&active_view("CATSEXR"));
@@ -106,7 +106,7 @@ fn a_bad_word_is_refused_and_named() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn without_the_list_the_words_are_not_checked() {
     let table = table(&active_view("CATSEXR"));
@@ -123,7 +123,7 @@ fn without_the_list_the_words_are_not_checked() {
     );
 }
 
-// spec: game-client/a-fetched-word-list-is-checked-against-the-games-pin
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_list_the_game_is_not_pinned_to_checks_no_word() {
     let table = table(&active_view("CATSEXR"));
@@ -138,7 +138,7 @@ fn a_list_the_game_is_not_pinned_to_checks_no_word() {
     }
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_tile_the_rack_lacks_is_refused() {
     let words = small_words();
@@ -183,7 +183,7 @@ fn a_tile_the_rack_lacks_is_refused() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_blank_is_played_from_a_blank_of_the_rack() {
     let table = table(&active_view("C?TSEXR"));
@@ -199,7 +199,7 @@ fn a_blank_is_played_from_a_blank_of_the_rack() {
     assert_eq!(preview.score, 12);
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn what_the_snapshot_shows_cannot_be_played_is_refused() {
     let cat = across(4, 4, "CAT");
@@ -245,7 +245,7 @@ fn what_the_snapshot_shows_cannot_be_played_is_refused() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_placement_that_breaks_a_board_rule_gets_the_servers_refusal() {
     let empty = table(&active_view("CATSEXR"));
@@ -311,7 +311,7 @@ fn a_placement_that_breaks_a_board_rule_gets_the_servers_refusal() {
     assert_eq!(occupied.detail, "cell F5 already holds a tile");
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-placement-is-previewed-from-the-table
 #[test]
 fn a_refusal_of_the_server_is_read_into_the_same_shape() {
     let sent = v1::MoveRefusal {

@@ -22,8 +22,7 @@ use vyrds_lexicon::{Library, WordList};
 use vyrds_proto::signing::{Call, signed_bytes};
 use vyrds_proto::v1;
 use vyrds_rules::{
-    Cell, CellBonus, Game, LetterSpec, Move, PlacedTile, Placement, Ruleset, RulesetSpec, Seed,
-    Tile,
+    Cell, CellBonus, Game, LetterSpec, Move, PlacedTile, Placement, Ruleset, RulesetSpec, Tile,
 };
 use vyrds_server::referee::StoredGame;
 
@@ -142,13 +141,6 @@ pub fn letter(row: usize, col: usize, letter: char) -> Placement {
     }
 }
 
-pub fn blank(row: usize, col: usize, stands_for: char) -> Placement {
-    Placement {
-        cell: Cell::new(row, col),
-        tile: PlacedTile::Blank(stands_for),
-    }
-}
-
 /// `count` tiles of `A` along the centre row, starting at column `col`.
 pub fn a_row(ruleset: &Ruleset, col: usize, count: usize) -> Move {
     let row = ruleset.centre().row;
@@ -193,23 +185,6 @@ pub fn word_in_rack(list: &WordList, rack: &[Tile]) -> Option<String> {
         }
     }
     longest.map(str::to_owned)
-}
-
-/// The first seed, counting up from all zeroes, whose game satisfies the
-/// test. So a test that needs a certain deal finds the same one every run.
-pub fn seed_where(ruleset: &Ruleset, players: usize, fits: impl Fn(&Game) -> bool) -> [u8; 32] {
-    (0u16..2000)
-        .map(|number| {
-            let mut seed = [0u8; 32];
-            seed[..2].copy_from_slice(&number.to_le_bytes());
-            seed
-        })
-        .find(|seed| {
-            let game =
-                Game::new(ruleset.clone(), players, Seed(*seed)).expect("the test game starts");
-            fits(&game)
-        })
-        .expect("a seed with the wanted deal exists")
 }
 
 /// The game a stored record gives when its seed and moves are replayed

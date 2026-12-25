@@ -1,14 +1,20 @@
 mod support;
 
+use std::cell::RefCell;
+
 use support::{
-    GAME_ID, across, active_view, blank, ended_view, letter, passed, rack, refused, sealed_name,
+    GAME_ID, across, active_view, blank, ended_view, letter, passed, plain_name, rack, refused,
     small_ruleset, small_ruleset_message, small_words, table, view_after, wire_placements,
 };
-use vyrds_client::table::{LastMove, MoveKind, Phase, SeatSnapshot, ViewError, read_ruleset};
+use vyrds_proto::Message;
 use vyrds_proto::convert::ConvertError;
 use vyrds_proto::v1;
 use vyrds_proto::v1::move_record::Kind;
+use vyrds_proto::view::without_rack;
 use vyrds_rules::{Cell, GameResult, PlacementError, ScoredWord, Tile};
+use vyrds_table::{
+    LastMove, MoveKind, Phase, SeatSnapshot, Table, ViewError, read_ruleset, read_ruleset_bytes,
+};
 
 fn named(name: &str, score: i32) -> SeatSnapshot {
     SeatSnapshot {
@@ -18,7 +24,7 @@ fn named(name: &str, score: i32) -> SeatSnapshot {
     }
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_view_is_kept_as_plain_values() {
     let on_the_board = [letter(4, 4, 'C'), letter(4, 5, 'A'), blank(4, 6, 'T')];
@@ -46,39 +52,7 @@ fn a_view_is_kept_as_plain_values() {
     assert!(!snapshot.is_my_turn());
 }
 
-// spec: game-client/names-are-encrypted-between-the-players
-#[test]
-fn a_name_that_does_not_decrypt_is_unknown_and_the_view_is_still_read() {
-    let mut view = active_view("EATSCXR");
-    view.seats[0].name = b"script seat 0".to_vec();
-    view.seats[1].name = sealed_name("Ben", 9);
-    view.seats[1].name[40] ^= 1;
-    view.seats.push(v1::Seat {
-        joined: true,
-        name: vyrds_client::names::seal("Cy", &[0x99; 32], &GAME_ID, [3; 24]).unwrap(),
-        score: 0,
-    });
-    view.seats.push(v1::Seat {
-        joined: false,
-        name: sealed_name("Nobody yet", 4),
-        score: 0,
-    });
-    view.state = v1::GameState::Waiting.into();
-    view.rack.clear();
-
-    let table = table(&view);
-    let seats = &table.snapshot().seats;
-
-    assert_eq!(seats.len(), 4);
-    assert!(seats.iter().all(|seat| seat.name.is_none()));
-    assert_eq!(
-        seats.iter().map(|seat| seat.joined).collect::<Vec<_>>(),
-        [true, true, true, false]
-    );
-    assert_eq!(table.snapshot().phase, Phase::Waiting);
-}
-
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn the_last_move_is_shown_as_every_seat_may_see_it() {
     let cat = across(4, 4, "CAT");
@@ -150,7 +124,7 @@ fn the_last_move_is_shown_as_every_seat_may_see_it() {
     );
 }
 
-// spec: game-client/two-clients-finish-a-game-against-a-server
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn an_ended_game_shows_its_result() {
     let table = table(&ended_view("EATSCXR", 6));
@@ -173,7 +147,7 @@ fn an_ended_game_shows_its_result() {
     assert!(!snapshot.is_my_turn());
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_view_that_cannot_be_the_game_is_refused() {
     let base = || view_after("EATSCXR", 2, &across(4, 4, "CAT"));
@@ -273,7 +247,7 @@ fn a_view_that_cannot_be_the_game_is_refused() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_rack_that_cannot_be_a_rack_is_refused() {
     let with_rack = |tiles: Vec<v1::Tile>| {
@@ -308,7 +282,7 @@ fn a_rack_that_cannot_be_a_rack_is_refused() {
     );
 }
 
-// spec: game-client/two-clients-finish-a-game-against-a-server
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_result_that_does_not_fit_the_game_is_refused() {
     let change = |edit: fn(&mut v1::GameView)| {
@@ -375,7 +349,7 @@ fn a_result_that_does_not_fit_the_game_is_refused() {
     );
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn the_ruleset_of_an_answer_is_checked() {
     let sent = small_ruleset_message();
@@ -394,7 +368,7 @@ fn the_ruleset_of_an_answer_is_checked() {
     ));
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_later_view_replaces_an_earlier_one_and_never_the_other_way() {
     let mut waiting = active_view("");
@@ -411,7 +385,7 @@ fn a_later_view_replaces_an_earlier_one_and_never_the_other_way() {
     assert!(started.is_current_after(&started.clone()));
 }
 
-// spec: game-client/a-move-is-previewed-before-it-is-sent
+// spec: game-table/a-view-is-read-into-a-snapshot
 #[test]
 fn a_snapshot_is_printed_without_names_or_tiles() {
     let view = view_after("EATSCXR", 2, &across(4, 4, "CAT"));
@@ -422,4 +396,228 @@ fn a_snapshot_is_printed_without_names_or_tiles() {
     assert!(!printed.contains("Letter"), "{printed}");
     assert!(printed.contains("rack_tiles: 7"), "{printed}");
     assert!(printed.contains("board_tiles: 3"), "{printed}");
+}
+
+/// A view of a running game with a word on the board, a move made by each
+/// seat and scores, as seat 0 sees it.
+fn busy_view() -> v1::GameView {
+    let cat = [letter(4, 4, 'C'), letter(4, 5, 'A'), blank(4, 6, 'T')];
+    let mut view = view_after("EATS?XR", 2, &cat);
+    view.seats[0].score = 8;
+    view.seats[1].score = -2;
+    view.bag_count = 21;
+    view.history = vec![
+        v1::MoveRecord {
+            seat: 0,
+            kind: Some(Kind::Place(v1::PlaceRecord {
+                placements: wire_placements(&cat),
+                words: vec![v1::ScoredWord {
+                    word: "CAT".to_owned(),
+                    row: 4,
+                    col: 4,
+                    across: true,
+                    score: 8,
+                }],
+                score: 8,
+            })),
+        },
+        passed(1),
+    ];
+    view
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn view_bytes_are_read_as_the_messages_are() {
+    let ruleset_bytes = small_ruleset_message().encode_to_vec();
+    let ruleset = read_ruleset_bytes(&ruleset_bytes).unwrap();
+    assert_eq!(ruleset, small_ruleset());
+
+    for view in [
+        busy_view(),
+        active_view("EATSCXR"),
+        ended_view("EATSCXR", 6),
+        without_rack(busy_view()),
+    ] {
+        let from_message = table(&view);
+
+        let from_bytes =
+            Table::read_bytes(&view.encode_to_vec(), &GAME_ID, &ruleset, &plain_name).unwrap();
+
+        assert_eq!(from_bytes.snapshot(), from_message.snapshot());
+        assert!(from_bytes == from_message);
+    }
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn bytes_that_are_no_view_are_refused() {
+    let ruleset = small_ruleset();
+    let read = |bytes: &[u8]| Table::read_bytes(bytes, &GAME_ID, &ruleset, &plain_name).err();
+
+    for bytes in [
+        &[0xFF, 0xFF, 0xFF][..],
+        &[0x0A][..],
+        &[0x22, 0x05, 0x08][..],
+    ] {
+        assert_eq!(read(bytes), Some(ViewError::UnreadableView), "{bytes:?}");
+    }
+    assert_eq!(
+        ViewError::UnreadableView.to_string(),
+        "the view cannot be read: the bytes are not a view of a game"
+    );
+    assert_eq!(read(&[]), Some(ViewError::GameIdLength { length: 0 }));
+    let not_a_view = small_ruleset_message().encode_to_vec();
+    assert!(read(&not_a_view).is_some());
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn bytes_that_are_no_ruleset_are_refused() {
+    assert_eq!(
+        read_ruleset_bytes(&[0xFF, 0xFF, 0xFF]),
+        Err(ViewError::UnreadableRuleset)
+    );
+    assert_eq!(
+        ViewError::UnreadableRuleset.to_string(),
+        "the ruleset cannot be read: the bytes are not a ruleset"
+    );
+    assert!(matches!(
+        read_ruleset_bytes(&[]),
+        Err(ViewError::Convert(ConvertError::Unplayable(_)))
+    ));
+    let mut even = small_ruleset_message();
+    even.board.pop();
+    assert!(matches!(
+        read_ruleset_bytes(&even.encode_to_vec()),
+        Err(ViewError::Convert(ConvertError::Unplayable(_)))
+    ));
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn damaged_view_bytes_are_read_or_refused_and_never_a_panic() {
+    let ruleset = small_ruleset();
+    let whole = busy_view().encode_to_vec();
+    let mut read = 0;
+    let mut refused = 0;
+
+    let mut attempt = |bytes: &[u8]| match Table::read_bytes(bytes, &GAME_ID, &ruleset, &plain_name)
+    {
+        Ok(_) => read += 1,
+        Err(_) => refused += 1,
+    };
+    for cut in 0..whole.len() {
+        attempt(&whole[..cut]);
+    }
+    for at in 0..whole.len() {
+        for flipped in [0x01u8, 0x10, 0x80, 0xFF] {
+            let mut changed = whole.clone();
+            changed[at] ^= flipped;
+            attempt(&changed);
+        }
+    }
+
+    assert_eq!(read + refused, whole.len() * 5);
+    assert!(read > 0, "no damaged view was still a view");
+    assert!(refused > whole.len(), "only {refused} views were refused");
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn a_view_of_another_game_is_refused() {
+    let ruleset = small_ruleset();
+    let view = busy_view();
+    let another: [u8; 16] = [0x12; 16];
+
+    assert_eq!(
+        Table::read(&view, &another, &ruleset, &plain_name).err(),
+        Some(ViewError::AnotherGame)
+    );
+    assert_eq!(
+        Table::read_bytes(&view.encode_to_vec(), &another, &ruleset, &plain_name).err(),
+        Some(ViewError::AnotherGame)
+    );
+    assert!(Table::read(&view, &GAME_ID, &ruleset, &plain_name).is_ok());
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn the_callers_function_names_the_seats() {
+    let view = busy_view();
+    let knows_asha = |bytes: &[u8]| (bytes == b"Asha").then(|| "Asha of seat 0".to_owned());
+
+    let table = Table::read(&view, &GAME_ID, &small_ruleset(), &knows_asha).unwrap();
+
+    let seats = &table.snapshot().seats;
+    assert_eq!(seats[0].name.as_deref(), Some("Asha of seat 0"));
+    assert_eq!(seats[1].name, None);
+    assert!(seats[1].joined, "an unknown name is no reason to refuse");
+    assert_eq!((seats[0].score, seats[1].score), (8, -2));
+    let knows_no_one = |_: &[u8]| None;
+    let nameless = Table::read(&view, &GAME_ID, &small_ruleset(), &knows_no_one).unwrap();
+    assert!(
+        nameless
+            .snapshot()
+            .seats
+            .iter()
+            .all(|seat| seat.name.is_none() && seat.joined)
+    );
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn the_function_is_asked_once_for_each_taken_seat_with_its_name_bytes() {
+    let mut view = active_view("");
+    view.state = v1::GameState::Waiting.into();
+    view.seats[1] = v1::Seat {
+        joined: false,
+        name: b"Nobody yet".to_vec(),
+        score: 0,
+    };
+    view.seats.push(v1::Seat {
+        joined: true,
+        name: vec![0xFF, 0x00, 0x7F],
+        score: 0,
+    });
+    let asked: RefCell<Vec<Vec<u8>>> = RefCell::new(Vec::new());
+    let recording = |bytes: &[u8]| {
+        asked.borrow_mut().push(bytes.to_vec());
+        Some(format!("{} bytes", bytes.len()))
+    };
+
+    let table = Table::read(&view, &GAME_ID, &small_ruleset(), &recording).unwrap();
+
+    assert_eq!(*asked.borrow(), [b"Asha".to_vec(), vec![0xFF, 0x00, 0x7F]]);
+    let names: Vec<Option<&str>> = table
+        .snapshot()
+        .seats
+        .iter()
+        .map(|seat| seat.name.as_deref())
+        .collect();
+    assert_eq!(names, [Some("4 bytes"), None, Some("3 bytes")]);
+}
+
+// spec: game-table/a-view-is-read-into-a-snapshot
+#[test]
+fn a_view_without_a_rack_is_read() {
+    let with_rack = busy_view();
+    let seated = table(&with_rack);
+
+    let watched = table(&without_rack(with_rack));
+
+    let (shown, held) = (watched.snapshot(), seated.snapshot());
+    assert!(shown.rack.is_empty());
+    assert_eq!(held.rack.len(), 7);
+    assert_eq!(shown.phase, Phase::Active);
+    assert_eq!(shown.board, held.board);
+    assert_eq!(shown.board.len(), 3);
+    assert_eq!(shown.seats, held.seats);
+    assert_eq!(shown.bag_count, 21);
+    assert_eq!((shown.to_move, shown.move_number), (0, 2));
+    assert_eq!(shown.last_move, held.last_move);
+    assert_eq!(shown.seat, held.seat, "the view does not say who watches");
+    let mut expected = held.clone();
+    expected.rack.clear();
+    assert_eq!(*shown, expected);
 }

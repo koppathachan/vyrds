@@ -1,7 +1,7 @@
 [package]
 name = "vyrds-client"
 version = "0.1.0"
-description = "The Vyrds game client: seat keys, invites, names between players, the preview of a move, and one seat's session with the server over TLS"
+description = "The Vyrds game client: seat keys, invites, names between players, and one seat's session with the server over TLS, on the table crate's snapshot and preview"
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
@@ -13,17 +13,18 @@ chacha20poly1305 = { workspace = true }
 ed25519-dalek = { workspace = true }
 getrandom = { workspace = true }
 hkdf = { workspace = true }
-prost = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 tokio-stream = { workspace = true }
 tonic = { workspace = true, features = ["channel", "tls-ring"] }
 vyrds-lexicon = { workspace = true }
-vyrds-proto = { workspace = true }
+vyrds-proto = { workspace = true, features = ["grpc"] }
 vyrds-rules = { workspace = true }
+vyrds-table = { workspace = true }
 zeroize = { workspace = true }
 
 [dev-dependencies]
+prost = { workspace = true }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["time"] }
 vyrds-ruleset-file = { workspace = true }

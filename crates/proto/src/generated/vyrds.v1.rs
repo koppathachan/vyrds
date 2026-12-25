@@ -242,6 +242,23 @@ pub struct MoveRefusal {
     #[prost(string, tag = "5")]
     pub detail: ::prost::alloc::string::String,
 }
+/// What a placement would give if it were played now. No call carries it:
+/// a client works it out and hands it to a screen. A refusal means the move
+/// would be refused; the other fields are then empty.
+#[allow(clippy::all)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MovePreview {
+    /// The word along the placement's line first, then the crossing words.
+    #[prost(message, repeated, tag = "1")]
+    pub words: ::prost::alloc::vec::Vec<ScoredWord>,
+    #[prost(uint32, tag = "2")]
+    pub score: u32,
+    /// False when the words were not looked up in the game's word list.
+    #[prost(bool, tag = "3")]
+    pub words_checked: bool,
+    #[prost(message, optional, tag = "4")]
+    pub refusal: ::core::option::Option<MoveRefusal>,
+}
 #[allow(clippy::all)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -528,6 +545,7 @@ pub struct GetWordListResponse {
     pub file: ::prost::alloc::vec::Vec<u8>,
 }
 /// Generated client implementations.
+#[cfg(feature = "grpc")]
 pub mod game_service_client {
     #![allow(
         unused_variables,
@@ -787,6 +805,7 @@ pub mod game_service_client {
     }
 }
 /// Generated server implementations.
+#[cfg(feature = "grpc")]
 pub mod game_service_server {
     #![allow(
         unused_variables,
@@ -1303,6 +1322,7 @@ pub struct KnockRequest {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct KnockResponse {}
 /// Generated client implementations.
+#[cfg(feature = "grpc")]
 pub mod knock_service_client {
     #![allow(
         unused_variables,
@@ -1410,6 +1430,7 @@ pub mod knock_service_client {
     }
 }
 /// Generated server implementations.
+#[cfg(feature = "grpc")]
 pub mod knock_service_server {
     #![allow(
         unused_variables,

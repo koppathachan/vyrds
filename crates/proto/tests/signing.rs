@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use ed25519_dalek::{Signer, SigningKey};
 use prost::Message;
 use support::{proto_files, without_comments};
-use vyrds_proto::signing::{Call, TAG, signed_bytes};
+use vyrds_proto::signing::{Call, SIGNATURE_LEN, TAG, signed_bytes, signed_payload};
 use vyrds_proto::v1;
 
 fn seat_key() -> SigningKey {
@@ -177,4 +177,63 @@ fn a_signature_does_not_move_between_keys() {
             .verify_strict(&signed_bytes(Call::JoinGame, &payload), &signature)
             .is_err()
     );
+}
+
+// spec: wire-contract/a-signed-payload-is-built-with-any-signer
+#[test]
+fn a_built_payload_verifies_for_its_call_and_decodes_to_its_body() {
+    let key = seat_key();
+    let body = v1::MakeMoveBody {
+        game_id: vec![5; 16],
+        seat: 1,
+        move_number: 12,
+        r#move: Some(v1::Move {
+            kind: Some(v1::r#move::Kind::Pass(v1::PassMove {})),
+        }),
+    };
+
+    let signed = signed_payload(Call::MakeMove, &body, |bytes| key.sign(bytes).to_bytes());
+
+    assert_eq!(signed.signature.len(), SIGNATURE_LEN);
+    let signature = ed25519_dalek::Signature::from_slice(&signed.signature).unwrap();
+    assert!(
+        key.verifying_key()
+            .verify_strict(&signed_bytes(Call::MakeMove, &signed.payload), &signature)
+            .is_ok()
+    );
+    assert_eq!(signed.payload, body.encode_to_vec());
+    assert_eq!(
+        v1::MakeMoveBody::decode(signed.payload.as_slice()).unwrap(),
+        body
+    );
+    for other in Call::ALL.into_iter().filter(|call| *call != Call::MakeMove) {
+        assert!(
+            key.verifying_key()
+                .verify_strict(&signed_bytes(other, &signed.payload), &signature)
+                .is_err(),
+            "{other:?}"
+        );
+    }
+}
+
+// spec: wire-contract/a-signed-payload-is-built-with-any-signer
+#[test]
+fn the_signer_is_handed_the_signed_bytes_of_the_call_once() {
+    let body = v1::SyncGameBody {
+        game_id: vec![9; 16],
+        seat: 3,
+    };
+    let mut handed = Vec::new();
+
+    let signed = signed_payload(Call::SyncGame, &body, |bytes| {
+        handed.push(bytes.to_vec());
+        [0xAB; SIGNATURE_LEN]
+    });
+
+    assert_eq!(
+        handed,
+        [signed_bytes(Call::SyncGame, &body.encode_to_vec())]
+    );
+    assert_eq!(signed.signature, [0xAB; 64]);
+    assert_eq!(signed.payload, body.encode_to_vec());
 }

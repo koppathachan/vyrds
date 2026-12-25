@@ -15,7 +15,7 @@ use vyrds_client::invite::Invite;
 use vyrds_client::keys::seat_key;
 use vyrds_client::keys::{GameId, RootSecret};
 use vyrds_client::names::{self, NameKey};
-use vyrds_client::table::{Table, ViewError};
+use vyrds_client::table::Table;
 use vyrds_lexicon::WordList;
 use vyrds_proto::v1;
 use vyrds_rules::{Cell, CellBonus, LetterSpec, PlacedTile, Placement, Ruleset, RulesetSpec, Tile};
@@ -94,13 +94,6 @@ pub fn letter(row: usize, col: usize, letter: char) -> Placement {
     }
 }
 
-pub fn blank(row: usize, col: usize, letter: char) -> Placement {
-    Placement {
-        cell: Cell::new(row, col),
-        tile: PlacedTile::Blank(letter),
-    }
-}
-
 /// The letters of `word` along a row, from `col` on.
 pub fn across(row: usize, col: usize, word: &str) -> Vec<Placement> {
     word.chars()
@@ -170,14 +163,6 @@ pub fn view_after(rack_tiles: &str, moves: u32, board: &[Placement]) -> v1::Game
     view
 }
 
-/// The record of a pass by a seat.
-pub fn passed(seat: u32) -> v1::MoveRecord {
-    v1::MoveRecord {
-        seat,
-        kind: Some(v1::move_record::Kind::Pass(v1::PassMove {})),
-    }
-}
-
 /// A view of the same game after it ended by a resignation of seat 1.
 pub fn ended_view(rack_tiles: &str, moves: u32) -> v1::GameView {
     let mut view = view_after(rack_tiles, moves, &[]);
@@ -195,16 +180,13 @@ pub fn ended_view(rack_tiles: &str, moves: u32) -> v1::GameView {
     view
 }
 
-/// Reads a view of the test game with the test ruleset and name key.
+/// Reads a view of the test game with the test ruleset, the names read as
+/// a session reads them: decrypted with the test name key.
 pub fn table(view: &v1::GameView) -> Table {
-    Table::read(view, &GAME_ID, &small_ruleset(), &NAME_KEY).expect("the view is a game")
-}
-
-/// Why a view of the test game is refused.
-pub fn refused(view: &v1::GameView) -> ViewError {
-    Table::read(view, &GAME_ID, &small_ruleset(), &NAME_KEY)
-        .err()
-        .expect("the view is refused")
+    Table::read(view, &GAME_ID, &small_ruleset(), &|sealed| {
+        names::open(sealed, &NAME_KEY, &GAME_ID)
+    })
+    .expect("the view is a game")
 }
 
 /// Encrypts a plaintext as a name is encrypted, whatever it holds.

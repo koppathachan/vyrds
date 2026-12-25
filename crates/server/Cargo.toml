@@ -13,9 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-ed25519-dalek = { workspace = true }
 getrandom = { workspace = true }
-prost = { workspace = true }
 rcgen = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }
@@ -28,11 +26,14 @@ tonic = { workspace = true, features = ["transport", "router", "tls-ring", "tls-
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 vyrds-lexicon = { workspace = true }
-vyrds-proto = { workspace = true }
+vyrds-proto = { workspace = true, features = ["grpc"] }
+vyrds-referee = { workspace = true }
 vyrds-rules = { workspace = true }
 vyrds-ruleset-file = { workspace = true }
 
 [dev-dependencies]
+ed25519-dalek = { workspace = true }
+prost = { workspace = true }
 tempfile = { workspace = true }
 
 [lints]

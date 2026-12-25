@@ -1,15 +1,14 @@
 use std::sync::Arc;
 
 use vyrds_lexicon::ListId;
+use vyrds_proto::Message;
 use vyrds_proto::convert::ConvertError;
 use vyrds_proto::v1;
 use vyrds_proto::v1::move_record::Kind;
 use vyrds_rules::{Board, GameResult, Placement, Ruleset, ScoredWord, Tile};
 
-use super::error::ViewError;
-use super::snapshot::{LastMove, MoveKind, Phase, SeatSnapshot, Snapshot};
-use crate::keys::GameId;
-use crate::names::{self, NameKey};
+use crate::error::ViewError;
+use crate::snapshot::{GameId, LastMove, MoveKind, Phase, SeatSnapshot, Snapshot};
 
 const MIN_SEATS: usize = 2;
 const MAX_SEATS: usize = 4;
@@ -19,6 +18,13 @@ const MAX_SEATS: usize = 4;
 pub fn read_ruleset(message: Option<&v1::Ruleset>) -> Result<Arc<Ruleset>, ViewError> {
     let message = message.ok_or(ViewError::NoRuleset)?;
     Ok(Arc::new(Ruleset::try_from(message)?))
+}
+
+/// The ruleset of a game from the bytes of its `Ruleset` message, checked
+/// for being playable.
+pub fn read_ruleset_bytes(ruleset: &[u8]) -> Result<Arc<Ruleset>, ViewError> {
+    let message = v1::Ruleset::decode(ruleset).map_err(|_| ViewError::UnreadableRuleset)?;
+    read_ruleset(Some(&message))
 }
 
 /// The game as the seat last saw it: the snapshot an app shows, and the
@@ -32,18 +38,19 @@ pub struct Table {
 }
 
 impl Table {
-    /// Reads a view the server sent for the game `game_id`, with the
-    /// game's ruleset and the key the players' names are under. A view
-    /// that cannot be that game is refused: another game id, a state or a
-    /// seat the game lacks, a tile off the board or on a taken cell, a
-    /// letter the ruleset lacks, a result that does not fit the seats.
+    /// Reads a view of the game `game_id`, with the game's ruleset and the
+    /// function that reads a seat's name. A view that cannot be that game
+    /// is refused: another game id, a state or a seat the game lacks, a
+    /// tile off the board or on a taken cell, a letter the ruleset lacks, a
+    /// result that does not fit the seats.
     ///
-    /// A name that does not decrypt is no reason to refuse: it is unknown.
+    /// `names` is called for each taken seat with the name bytes the view
+    /// carries for it. `None` is an unknown name and no reason to refuse.
     pub fn read(
         view: &v1::GameView,
         game_id: &GameId,
         ruleset: &Arc<Ruleset>,
-        name_key: &NameKey,
+        names: &dyn Fn(&[u8]) -> Option<String>,
     ) -> Result<Table, ViewError> {
         let sent_id =
             <&GameId>::try_from(view.game_id.as_slice()).map_err(|_| ViewError::GameIdLength {
@@ -103,10 +110,7 @@ impl Table {
                 .seats
                 .iter()
                 .map(|seat| SeatSnapshot {
-                    name: seat
-                        .joined
-                        .then(|| names::open(&seat.name, name_key, game_id))
-                        .flatten(),
+                    name: seat.joined.then(|| names(&seat.name)).flatten(),
                     score: seat.score,
                     joined: seat.joined,
                 })
@@ -123,6 +127,19 @@ impl Table {
         Ok(Table { snapshot, board })
     }
 
+    /// Reads a view from the bytes of its `GameView` message, as
+    /// [`Table::read`] reads the message. Bytes that are no view are
+    /// refused.
+    pub fn read_bytes(
+        view: &[u8],
+        game_id: &GameId,
+        ruleset: &Arc<Ruleset>,
+        names: &dyn Fn(&[u8]) -> Option<String>,
+    ) -> Result<Table, ViewError> {
+        let view = v1::GameView::decode(view).map_err(|_| ViewError::UnreadableView)?;
+        Table::read(&view, game_id, ruleset, names)
+    }
+
     /// The plain values of the game, for an app to show.
     pub fn snapshot(&self) -> &Snapshot {
         &self.snapshot
@@ -135,7 +152,7 @@ impl Table {
         self.snapshot.progress() >= held.snapshot.progress()
     }
 
-    pub(super) fn board(&self) -> &Board {
+    pub(crate) fn board(&self) -> &Board {
         &self.board
     }
 }

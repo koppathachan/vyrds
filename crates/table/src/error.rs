@@ -2,13 +2,17 @@ use thiserror::Error;
 use vyrds_proto::convert::ConvertError;
 use vyrds_rules::PlacementError;
 
-/// Why an answer of the server is not a game this seat can show. The
-/// server's bytes are untrusted input: each of these is a refusal, and none
-/// is a panic.
+/// Why a view, or the answer that should carry one, is not a game that can
+/// be shown. A view is untrusted input: each of these is a refusal, and
+/// none is a panic.
 ///
 /// No message names a tile of the rack.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum ViewError {
+    #[error("the view cannot be read: the bytes are not a view of a game")]
+    UnreadableView,
+    #[error("the ruleset cannot be read: the bytes are not a ruleset")]
+    UnreadableRuleset,
     #[error("the answer carries no view of the game")]
     NoView,
     #[error("the answer carries no ruleset")]

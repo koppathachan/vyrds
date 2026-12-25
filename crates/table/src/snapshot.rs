@@ -4,7 +4,11 @@ use std::sync::Arc;
 use vyrds_lexicon::ListId;
 use vyrds_rules::{GameResult, Placement, Ruleset, ScoredWord, Tile};
 
-use crate::keys::GameId;
+/// The bytes of a game id.
+pub const GAME_ID_LEN: usize = 16;
+
+/// Which game: the 16 random bytes drawn for it when it was opened.
+pub type GameId = [u8; GAME_ID_LEN];
 
 /// Where a game stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -21,7 +25,7 @@ pub enum Phase {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SeatSnapshot {
     /// The player's name, or `None` when it is unknown: the seat is free,
-    /// or its name does not decrypt with this game's name key.
+    /// or the function the view was read with does not know its name.
     pub name: Option<String>,
     pub score: i32,
     pub joined: bool,
@@ -72,13 +76,15 @@ pub struct Snapshot {
     /// bonus of this game.
     pub ruleset: Arc<Ruleset>,
     pub phase: Phase,
-    /// The seat this snapshot was made for.
+    /// The seat the view was made for. A view without a rack keeps the
+    /// seat of the view it came from: who watches is for the caller to say.
     pub seat: usize,
     /// Every seat of the game, taken or free, in seat order.
     pub seats: Vec<SeatSnapshot>,
     /// Every tile on the board, row by row.
     pub board: Vec<Placement>,
-    /// This seat's rack. It is empty while the game waits.
+    /// This seat's rack. It is empty while the game waits, and in a view
+    /// that was made without one.
     pub rack: Vec<Tile>,
     pub bag_count: usize,
     /// The seat whose turn it is. It means nothing once the game has ended.
@@ -100,7 +106,7 @@ impl Snapshot {
 
     /// How far the game has come: the moves accepted, then the seats
     /// taken. A later view of one game never has less of either.
-    pub(super) fn progress(&self) -> (u32, usize) {
+    pub(crate) fn progress(&self) -> (u32, usize) {
         let joined = self.seats.iter().filter(|seat| seat.joined).count();
         (self.move_number, joined)
     }
