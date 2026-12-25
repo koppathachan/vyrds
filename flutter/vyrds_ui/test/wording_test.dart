@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -41,7 +42,8 @@ void main() {
     var searched = 0;
     for (final file in _filesToSearch()) {
       searched++;
-      final forms = _forms('${file.path}\n${file.readAsStringSync()}');
+      final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
+      final forms = _forms('${file.path}\n$text');
       for (final phrase in phrases) {
         expect(forms[0].contains(phrase), isFalse, reason: file.path);
         expect(

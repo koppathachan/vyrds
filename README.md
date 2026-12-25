@@ -13,15 +13,18 @@ This repository holds the game itself, with no tie to any app that shows it.
 | `crates/lexicon` | The word list (`vyrds-lexicon`): one compact file, its identity, lookups, pinning, the word report record | Built |
 | `crates/wordtool` | The word list build tool (`vyrds-wordtool`) | Built |
 | `crates/ruleset-file` | The ruleset file reader (`vyrds-ruleset-file`): `data/classic.json` to plain values | Built |
-| `crates/proto` | The generated code for `vyrds.v1` (`vyrds-proto`), the bytes a seat signs, conversions to rules values | Built |
-| `crates/server` | The game server and referee (`vyrds-server`): gRPC over TLS, SQLite, no accounts | Built |
-| `crates/client` | What an app uses to play (`vyrds-client`): a seat key per game, invites, names between players, the preview of a move, one seat's session over TLS | Built |
+| `crates/proto` | The generated code for `vyrds.v1` (`vyrds-proto`), the bytes a seat signs, conversions to rules values, a view without its rack. The gRPC client and server are behind the feature `grpc` | Built |
+| `crates/referee` | The referee as a library (`vyrds-referee`): every decision about a game, with no transport, no store and no runtime | Built |
+| `crates/table` | The game as one seat sees it (`vyrds-table`): a snapshot and the preview of a move from view bytes, with no transport | Built |
+| `crates/server` | The game server (`vyrds-server`): the referee behind gRPC over TLS, SQLite, no accounts | Built |
+| `crates/client` | What an app uses to play on a server (`vyrds-client`): a seat key per game, invites, names between players, one seat's session over TLS | Built |
 | `crates/bridge` | Rust-to-Dart glue for the example app (`vyrds-bridge`, `flutter_rust_bridge` 2.12.0); the one crate where `unsafe` is allowed | Built |
 | `proto/vyrds/v1` | The wire contract: the game service and the knock service | Built |
-| `flutter/vyrds_ui` | The game widget: a pure Dart package with the board, the rack and the game screen, behind an abstract `GameBackend` | Built |
+| `flutter/vyrds_ui` | The game widget: a pure Dart package with the board, the rack and the game screen, behind an abstract `GameBackend`, with a backend that reads the game as bytes | Built |
 | `flutter/vyrds_ui/example` | A small iOS and Android app that plays a real game against a local server through the bridge | Built |
 | `data` | Board layout, tile set and word list as data files | Built |
 | `deploy` | Files for running the server as its own systemd service: unit, system user, settings template, note. Placeholders only | Built |
+| `docs` | How a host embeds the game over its own channel | |
 | `openspec` | Specs and changes | |
 
 ## Rules of the house
@@ -76,9 +79,9 @@ To run it as a service of its own, see [deploy/README.md](deploy/README.md). Not
 
 ## Client, widget and example app
 
-`crates/client` is what an app plays with. It derives one seat key per game from a root secret that never leaves the device, reads an invite (`vyrds1.…`: the game id, the join secret and a key for names), seals names so the server sees only opaque bytes, previews a move with the rules crate before sending it, and holds one seat's session over TLS.
+`crates/client` is what an app plays with on a server. It derives one seat key per game from a root secret that never leaves the device, reads an invite (`vyrds1.…`: the game id, the join secret and a key for names), seals names so the server sees only opaque bytes, previews a move with `crates/table` before sending it, and holds one seat's session over TLS.
 
-`flutter/vyrds_ui` is the game screen as a pure Dart package. It knows only its `GameBackend` interface; a host app implements that over its own bridge.
+`flutter/vyrds_ui` is the game screen as a pure Dart package. It knows only its `GameBackend` interface; a host app implements that over its own bridge, or gives it a `ByteGameBackend` and carries the bytes.
 
 `flutter/vyrds_ui/example` is a small app for iOS and Android that does so through `crates/bridge`. Two players share one device and play against a server on the same machine:
 
@@ -89,6 +92,12 @@ flutter run -d <device id> <the two --dart-define values the script printed>
 ```
 
 See [flutter/vyrds_ui/example/README.md](flutter/vyrds_ui/example/README.md) for the integration test and for regenerating the bindings.
+
+## Embedding
+
+A host app can run the game with no Vyrds server: its own referee program judges with `vyrds-referee`, its device core reads views and previews moves with `vyrds-table`, and its screen is `VyrdsGameScreen` on a `ByteGameBackend`, which takes view bytes in and gives move bytes out. The host carries the bytes and reads none of them. None of those crates pulls in gRPC, TLS, SQLite or an async runtime.
+
+See [docs/embedding.md](docs/embedding.md).
 
 ## Wire contract
 

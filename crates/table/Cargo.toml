@@ -1,0 +1,20 @@
+[package]
+name = "vyrds-table"
+version = "0.1.0"
+description = "The Vyrds table: a view read into a snapshot of plain values and the preview of a move, from messages or their bytes, with no transport"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+vyrds-lexicon = { workspace = true }
+vyrds-proto = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[dev-dependencies]
+vyrds-ruleset-file = { workspace = true }
+
+[lints]
+workspace = true

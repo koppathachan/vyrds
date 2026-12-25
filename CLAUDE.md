@@ -11,10 +11,11 @@ An English tile word game. This repo holds the rules engine, the word list, the 
 - A player is an index, never an identity.
 - A game is the fold of its seed and its moves. An illegal move changes nothing.
 - The board layout, tile counts and tile points are data in `data/`. They reach the rules crate as plain values; parsing a file belongs in another crate.
-- Arrows point one way: `rules` ← `lexicon` ← `proto` ← `server` / `client` ← `bridge`. A lower layer never imports a higher one. `ruleset-file` and `wordtool` read data files and sit beside `lexicon`; `rules` knows none of them.
+- Arrows point one way: `rules` ← `lexicon` ← `proto` ← `referee` ← `server`, and `proto` ← `table` ← `client` ← `bridge`. A lower layer never imports a higher one. `ruleset-file` and `wordtool` read data files and sit beside `lexicon`; `rules` knows none of them.
+- `crates/referee`, `crates/table` and the default build of `crates/proto` are what a host embeds. Their dependency trees never hold `tonic`, a TLS library, `rcgen`, `rusqlite` or `tokio`. The gRPC code of `crates/proto` is behind its feature `grpc`.
 - The server keeps no account, no name in clear and no time. A seat is one public key made for one game.
 - The client derives each game's seat key from a root secret and the game id. The root secret never leaves the device and never reaches the server.
-- `flutter/vyrds_ui` is pure Dart with no dependency beyond the Flutter SDK. It talks only to its abstract `GameBackend`: it never imports the bridge, the example app or any host app.
+- `flutter/vyrds_ui` is pure Dart with no dependency beyond the Flutter SDK. It talks only to its abstract `GameBackend`: it never imports the bridge, the example app or any host app. Its `ByteGameBackend` reads and writes `vyrds.v1` bytes by hand; the files in `flutter/vyrds_ui/test/fixtures/wire` keep it in step with the Rust code.
 - `crates/bridge` is glue for the example app, with no game logic. It is the only crate where `unsafe` is allowed.
 
 ## Wording (trademark care)
@@ -49,6 +50,8 @@ Where Flutter code changed, also run `flutter analyze` and `flutter test` in `fl
 The bridge's generated bindings are committed on both sides. After a change to the bridge's API, rewrite them with `flutter_rust_bridge_codegen generate` in `flutter/vyrds_ui/example`.
 
 The generated code in `crates/proto/src/generated` is committed. After a change under `proto/`, rewrite it with `VYRDS_UPDATE_GENERATED=1 cargo test -p vyrds-proto --test generated_code`.
+
+The wire fixtures in `flutter/vyrds_ui/test/fixtures/wire` are committed. After a change to a message the widget reads or writes, rewrite them with `VYRDS_UPDATE_FIXTURES=1 cargo test -p vyrds-table --test wire_fixtures`, then update the Dart reader and its tests.
 
 ## Repository
 

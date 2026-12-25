@@ -176,6 +176,19 @@ class _VyrdsGameScreenState extends State<VyrdsGameScreen> {
           ),
         ];
       case GamePhase.active:
+        if (snapshot.watching) {
+          return [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                VyrdsStrings.watching,
+                key: const Key('watching-message'),
+                style: theme.messageStyle,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ];
+        }
         return [
           PreviewLine(controller: controller),
           RackView(ruleset: snapshot.ruleset, controller: controller),

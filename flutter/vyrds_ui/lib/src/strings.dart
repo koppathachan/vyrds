@@ -5,6 +5,7 @@ import 'models/ruleset.dart';
 abstract final class VyrdsStrings {
   static const String loading = 'Loading the game…';
   static const String waitingForPlayers = 'Waiting for players';
+  static const String watching = 'You are watching this game';
   static const String gameOver = 'Game over';
   static const String yourTurn = 'Your turn';
   static const String you = 'You';

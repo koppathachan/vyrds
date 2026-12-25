@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 
 use support::{
-    BUF_SETTINGS, GENERATED_FILE, PROTO_ROOT, committed_file, generate_into, outside, proto_files,
-    without_comments, work_folder,
+    BUF_SETTINGS, GENERATED_FILE, PROTO_ROOT, SERVICES_FEATURE, committed_file, generate_into,
+    outside, proto_files, without_comments, work_folder,
 };
 
 /// Set to `1`, this makes the test below write the committed file afresh.
@@ -44,6 +44,71 @@ fn the_committed_code_matches_the_proto_files() {
          `{UPDATE}=1 cargo test -p vyrds-proto --test generated_code` and commit the file",
         committed.display()
     );
+}
+
+// spec: wire-contract/the-message-types-build-without-grpc
+#[test]
+fn every_generated_client_and_server_is_behind_the_feature() {
+    let generated = fs::read_to_string(committed_file()).unwrap();
+    let lines: Vec<&str> = generated.lines().collect();
+    let mut behind_the_feature = BTreeSet::new();
+
+    for (at, line) in lines.iter().enumerate() {
+        let Some(module) = line
+            .strip_prefix("pub mod ")
+            .and_then(|rest| rest.strip_suffix(" {"))
+        else {
+            continue;
+        };
+        if module.ends_with("_client") || module.ends_with("_server") {
+            assert_eq!(
+                lines[at - 1],
+                SERVICES_FEATURE,
+                "{module} is not behind the feature"
+            );
+            behind_the_feature.insert(module.to_owned());
+        }
+    }
+
+    assert_eq!(
+        behind_the_feature,
+        names(&[
+            "game_service_client",
+            "game_service_server",
+            "knock_service_client",
+            "knock_service_server",
+        ])
+    );
+    assert_eq!(
+        generated.matches(SERVICES_FEATURE).count(),
+        4,
+        "only the clients and the servers are behind the feature"
+    );
+    for line in lines.iter().filter(|line| line.contains("tonic")) {
+        assert!(line.starts_with("    "), "outside a service module: {line}");
+    }
+}
+
+// spec: wire-contract/the-message-types-build-without-grpc
+#[test]
+fn the_feature_is_off_by_default_and_brings_the_grpc_libraries() {
+    let manifest_folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = fs::read_to_string(manifest_folder.join("Cargo.toml")).unwrap();
+    let (_, features) = manifest.split_once("[features]\n").unwrap();
+    let (features, rest) = features.split_once("\n[dependencies]\n").unwrap();
+    let (dependencies, _) = rest.split_once("\n[").unwrap();
+
+    assert_eq!(
+        features.trim(),
+        "default = []\ngrpc = [\"dep:tonic\", \"dep:tonic-prost\"]"
+    );
+    for line in dependencies
+        .lines()
+        .filter(|line| line.starts_with("tonic"))
+    {
+        assert!(line.contains("optional = true"), "{line}");
+    }
+    assert_eq!(dependencies.matches("optional = true").count(), 2);
 }
 
 // spec: wire-contract/the-generated-code-is-committed-and-current

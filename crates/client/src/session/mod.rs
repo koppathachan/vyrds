@@ -153,7 +153,9 @@ impl Session {
         let answer = connection.transport.join_game(request).await?;
         let ruleset = read_ruleset(answer.ruleset.as_ref())?;
         let view = answer.view.as_ref().ok_or(ViewError::NoView)?;
-        let table = Table::read(view, &invite.game_id, &ruleset, &invite.name_key)?;
+        let table = Table::read(view, &invite.game_id, &ruleset, &|sealed| {
+            names::open(sealed, &invite.name_key, &invite.game_id)
+        })?;
         let seat = table.snapshot().seat;
         Ok(Session {
             inner: Arc::new(Inner {
@@ -318,7 +320,9 @@ impl Session {
     fn adopt(&self, view: Option<&v1::GameView>) -> Result<Snapshot, SessionError> {
         let inner = &self.inner;
         let view = view.ok_or(ViewError::NoView)?;
-        let table = Table::read(view, &inner.game_id, &inner.ruleset, &inner.name_key)?;
+        let table = Table::read(view, &inner.game_id, &inner.ruleset, &|sealed| {
+            names::open(sealed, &inner.name_key, &inner.game_id)
+        })?;
         let found = table.snapshot().seat;
         if found != inner.seat {
             return Err(ViewError::AnotherSeat {

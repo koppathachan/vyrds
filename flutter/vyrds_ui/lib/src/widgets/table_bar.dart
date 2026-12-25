@@ -38,7 +38,7 @@ class TableBar extends StatelessWidget {
                         ? finalScores[seat]
                         : snapshot.seats[seat].score,
                     joined: snapshot.seats[seat].joined,
-                    isYou: seat == snapshot.seat,
+                    isYou: snapshot.isOwnSeat(seat),
                     toMove: active && seat == snapshot.toMove,
                   ),
                 ),

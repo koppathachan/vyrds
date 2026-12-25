@@ -180,3 +180,15 @@ message MoveRefusal {
   // The reason as an English sentence.
   string detail = 5;
 }
+
+// What a placement would give if it were played now. No call carries it:
+// a client works it out and hands it to a screen. A refusal means the move
+// would be refused; the other fields are then empty.
+message MovePreview {
+  // The word along the placement's line first, then the crossing words.
+  repeated ScoredWord words = 1;
+  uint32 score = 2;
+  // False when the words were not looked up in the game's word list.
+  bool words_checked = 3;
+  MoveRefusal refusal = 4;
+}

@@ -2341,6 +2341,7 @@ dependencies = [
  "vyrds-rules",
  "vyrds-ruleset-file",
  "vyrds-server",
+ "vyrds-table",
  "zeroize",
 ]
 
@@ -2367,6 +2368,21 @@ dependencies = [
  "tonic-prost",
  "tonic-prost-build",
  "vyrds-lexicon",
+ "vyrds-rules",
+ "vyrds-ruleset-file",
+]
+
+[[package]]
+name = "vyrds-referee"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "getrandom 0.4.4",
+ "prost",
+ "sha2",
+ "thiserror",
+ "vyrds-lexicon",
+ "vyrds-proto",
  "vyrds-rules",
  "vyrds-ruleset-file",
 ]
@@ -2405,6 +2421,18 @@ dependencies = [
  "tonic",
  "tracing",
  "tracing-subscriber",
+ "vyrds-lexicon",
+ "vyrds-proto",
+ "vyrds-referee",
+ "vyrds-rules",
+ "vyrds-ruleset-file",
+]
+
+[[package]]
+name = "vyrds-table"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
  "vyrds-lexicon",
  "vyrds-proto",
  "vyrds-rules",

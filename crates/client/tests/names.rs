@@ -1,6 +1,9 @@
 mod support;
 
+use support::{GAME_ID, active_view, sealed_name, table};
+use vyrds_client::Phase;
 use vyrds_client::names::{MAX_NAME_LEN, NONCE_LEN, NameError, SEALED_NAME_LEN, open, seal};
+use vyrds_proto::v1;
 
 const KEY: [u8; 32] = [0x22; 32];
 const GAME: [u8; 16] = [0x11; 16];
@@ -155,4 +158,53 @@ fn a_decrypted_text_that_is_no_padded_name_is_unknown() {
     );
     assert_eq!(open(&sealed_plaintext(&[0u8; 48]), &KEY, &GAME), None);
     assert_eq!(open(&sealed_plaintext(&[0u8; 50]), &KEY, &GAME), None);
+}
+
+// spec: game-client/names-are-encrypted-between-the-players
+#[test]
+fn a_name_that_does_not_decrypt_is_unknown_and_the_view_is_still_read() {
+    let mut view = active_view("EATSCXR");
+    view.seats[0].name = b"script seat 0".to_vec();
+    view.seats[1].name = sealed_name("Ben", 9);
+    view.seats[1].name[40] ^= 1;
+    view.seats.push(v1::Seat {
+        joined: true,
+        name: seal("Cy", &[0x99; 32], &GAME_ID, [3; 24]).unwrap(),
+        score: 0,
+    });
+    view.seats.push(v1::Seat {
+        joined: false,
+        name: sealed_name("Nobody yet", 4),
+        score: 0,
+    });
+    view.state = v1::GameState::Waiting.into();
+    view.rack.clear();
+
+    let table = table(&view);
+    let seats = &table.snapshot().seats;
+
+    assert_eq!(seats.len(), 4);
+    assert!(seats.iter().all(|seat| seat.name.is_none()));
+    assert_eq!(
+        seats.iter().map(|seat| seat.joined).collect::<Vec<_>>(),
+        [true, true, true, false]
+    );
+    assert_eq!(table.snapshot().phase, Phase::Waiting);
+}
+
+// spec: game-client/names-are-encrypted-between-the-players
+#[test]
+fn a_view_is_read_with_the_names_the_name_key_opens() {
+    let view = active_view("EATSCXR");
+
+    let table = table(&view);
+
+    let names: Vec<Option<&str>> = table
+        .snapshot()
+        .seats
+        .iter()
+        .map(|seat| seat.name.as_deref())
+        .collect();
+    assert_eq!(names, [Some("Asha"), Some("Ben")]);
+    assert_eq!(table.snapshot().game_id, GAME_ID);
 }

@@ -14,6 +14,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  BANNED_CRATES: '^((tonic|tokio|rustls|hyper|openssl|webpki)[a-z0-9_-]*|rusqlite|libsqlite3-sys|rcgen|ring|aws-lc-rs|aws-lc-sys|native-tls|h2) '
 
 jobs:
   rust:
@@ -39,6 +40,21 @@ jobs:
 
       - name: rules crate has no dependencies
         run: test "$(cargo tree -p vyrds-rules --locked | wc -l)" -eq 1
+
+      - name: referee crate has no transport, store or runtime
+        run: |
+          tree="$(cargo tree -p vyrds-referee --locked --prefix none)"
+          if grep -E "$BANNED_CRATES" <<<"$tree"; then exit 1; fi
+
+      - name: table crate has no transport, store or runtime
+        run: |
+          tree="$(cargo tree -p vyrds-table --locked --prefix none)"
+          if grep -E "$BANNED_CRATES" <<<"$tree"; then exit 1; fi
+
+      - name: wire messages build without gRPC
+        run: |
+          tree="$(cargo tree -p vyrds-proto --locked --prefix none -e normal,build)"
+          if grep -E "$BANNED_CRATES" <<<"$tree"; then exit 1; fi
 
   proto:
     name: buf lint

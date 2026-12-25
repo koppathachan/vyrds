@@ -7,6 +7,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use prost::Message;
 use tempfile::TempDir;
@@ -22,11 +23,25 @@ pub const BUF_SETTINGS: &str = "buf.yaml";
 
 pub const CLASSIC: &str = "data/classic.json";
 
+/// The manifest of the workspace, which names every member and version.
+pub const WORKSPACE_MANIFEST: &str = "Cargo.toml";
+
+/// The lock file Cargo reads beside the workspace manifest.
+pub const WORKSPACE_LOCK: &str = "Cargo.lock";
+
 /// The files and folders outside this crate that its tests read. A test
 /// reaches them only through [`outside`], so this list cannot drift from
 /// what is read. Of the package folder, only the `.proto` files are read,
-/// through [`proto_files`].
-const OUTSIDE_PATHS: [&str; 4] = [PROTO_ROOT, PACKAGE_FOLDER, BUF_SETTINGS, CLASSIC];
+/// through [`proto_files`]. The manifest and the lock file are read by
+/// Cargo, through [`dependency_tree`], with the manifests they lead to.
+const OUTSIDE_PATHS: [&str; 6] = [
+    PROTO_ROOT,
+    PACKAGE_FOLDER,
+    BUF_SETTINGS,
+    CLASSIC,
+    WORKSPACE_MANIFEST,
+    WORKSPACE_LOCK,
+];
 
 /// The name the generator gives the code of the package `vyrds.v1`.
 pub const GENERATED_FILE: &str = "vyrds.v1.rs";
@@ -106,8 +121,15 @@ pub fn work_folder() -> TempDir {
         .expect("the work folder is made")
 }
 
+/// The feature of this crate the generated client and server are behind.
+pub const SERVICES_FEATURE: &str = "#[cfg(feature = \"grpc\")]";
+
+/// The package whose generated client and server modules get the feature.
+pub const PACKAGE: &str = "vyrds.v1";
+
 /// Generates the Rust code of the wire contract into `folder`, client and
-/// server, with the vendored `protoc`, and returns the generated file.
+/// server, each behind the feature `grpc`, with the vendored `protoc`, and
+/// returns the generated file.
 pub fn generate_into(folder: &Path) -> PathBuf {
     let mut config = tonic_prost_build::Config::new();
     config.protoc_executable(protoc_bin_vendored::protoc_bin_path().expect("a vendored protoc"));
@@ -116,11 +138,58 @@ pub fn generate_into(folder: &Path) -> PathBuf {
         .build_client(true)
         .build_server(true)
         .build_transport(false)
+        .client_mod_attribute(PACKAGE, SERVICES_FEATURE)
+        .server_mod_attribute(PACKAGE, SERVICES_FEATURE)
         .emit_rerun_if_changed(false)
         .out_dir(folder)
         .compile_with_config(config, &protos, &[outside(PROTO_ROOT)])
         .expect("the wire contract compiles");
     folder.join(GENERATED_FILE)
+}
+
+/// The names of the crates in the dependency tree of a package of this
+/// workspace, as `cargo tree` lists them for the given kinds of edges, from
+/// the lock file and with nothing fetched.
+pub fn dependency_tree(package: &str, edges: &str) -> Vec<String> {
+    assert!(
+        outside(WORKSPACE_LOCK).is_file(),
+        "the workspace has no lock file"
+    );
+    let output = Command::new(env!("CARGO"))
+        .args(["tree", "--locked", "--offline", "--prefix", "none"])
+        .args(["-e", edges, "-p", package, "--manifest-path"])
+        .arg(outside(WORKSPACE_MANIFEST))
+        .output()
+        .expect("cargo runs");
+    assert!(
+        output.status.success(),
+        "cargo tree failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout)
+        .expect("cargo tree prints text")
+        .lines()
+        .filter_map(|line| line.split_whitespace().next())
+        .filter(|name| !name.starts_with('['))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// True for a crate a program without gRPC, TLS, SQLite and an async
+/// runtime must not build.
+pub fn is_banned(name: &str) -> bool {
+    const FAMILIES: [&str; 6] = ["tonic", "tokio", "rustls", "hyper", "openssl", "webpki"];
+    const CRATES: [&str; 8] = [
+        "rusqlite",
+        "libsqlite3-sys",
+        "rcgen",
+        "ring",
+        "aws-lc-rs",
+        "aws-lc-sys",
+        "native-tls",
+        "h2",
+    ];
+    FAMILIES.iter().any(|family| name.starts_with(family)) || CRATES.contains(&name)
 }
 
 /// The classic ruleset as the plain values of its file.
