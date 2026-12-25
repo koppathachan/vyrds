@@ -1,0 +1,3 @@
+# Words Vyrds takes out of the base list. One word per line, any case.
+# A line that starts with # is a comment. The build refuses a word that is
+# in neither the base list nor the additions.

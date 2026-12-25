@@ -4,16 +4,17 @@ use std::io::Cursor;
 use std::path::PathBuf;
 
 use support::{
-    classic, classic_game, fixture, holds, launch, outside, passes, program,
-    program_with_default_files, rack_text, screens, script, seed, seed_hex, seed_where, small,
-    small_game, small_seed, stderr, stdout, text,
+    SHIPPED_WORDS, classic, classic_game, fixture, holds, launch, outside, passes, program,
+    program_with_default_files, rack_text, real_game, screens, script, seed, seed_hex, seed_where,
+    shipped_words_hash, small, small_game, small_seed, stderr, stdout, text, work_file,
 };
 use vyrds_cli::command::{self, Command, CommandError};
 use vyrds_cli::launch::{Invocation, Options, OptionsError, USAGE};
 use vyrds_cli::ruleset_file::{self, RulesetFileError, RulesetProblem};
 use vyrds_cli::table::{self, CLEAR_SCREEN, LayoutError, placements_for};
-use vyrds_cli::word_list::{self, WordList, WordListError, WordListProblem};
+use vyrds_cli::word_list::{self, WordList, WordListError, WordListProblem, Words};
 use vyrds_cli::{LaunchError, run};
+use vyrds_lexicon::FormatError;
 use vyrds_rules::{Board, Cell, CellBonus, PlacedTile, Placement, RulesetError, Seed, Tile};
 
 const HORN_ROW: &str = " 8  =  .  .  '  .  H  O  R  N  .  .  '  .  .  =";
@@ -44,9 +45,10 @@ fn the_shipped_classic_file_loads() {
 
 // spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
 #[test]
-fn the_shipped_word_list_loads() {
+fn the_tiny_test_word_list_loads() {
     let words = word_list::load(&outside("data/test-words.txt")).unwrap();
 
+    assert!(matches!(words, Words::Text(_)));
     assert!(words.len() > 300);
     for word in [
         "HORN", "FARM", "PASTE", "FARMS", "MOB", "NOT", "BE", "BIT", "PI", "AT",
@@ -54,6 +56,132 @@ fn the_shipped_word_list_loads() {
         assert!(words.contains(word), "{word}");
     }
     assert!(!words.contains("QZX"));
+}
+
+// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
+#[test]
+fn the_shipped_compiled_word_list_loads() {
+    let words = word_list::load(&outside(SHIPPED_WORDS)).unwrap();
+
+    assert!(matches!(words, Words::Compiled(_)));
+    assert!(words.len() > 190_000);
+    assert!(!words.is_empty());
+    for word in ["HORN", "FARM", "PASTE", "QI", "ZA", "EMAIL", "ZEN", "OK"] {
+        assert!(words.contains(word), "{word}");
+    }
+    assert!(!words.contains("QZX"));
+    assert!(!words.contains("horn"));
+    let identity = words.identity().unwrap();
+    assert_eq!(identity.version, 1);
+    assert_eq!(identity.hash_hex(), shipped_words_hash());
+}
+
+// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
+#[test]
+fn the_default_word_list_is_the_real_one() {
+    let tiny = word_list::load(&outside("data/test-words.txt")).unwrap();
+    assert!(!tiny.contains("QI"));
+    let seed = seed_where(&classic(), 2, |game| holds(game, 0, "QI"));
+    let default_files = ["--seed".to_owned(), seed_hex(&seed)];
+    let typed = script(&[&["place H8 across QI"], &[]]);
+
+    let output = program_with_default_files(&default_files, &typed);
+    let (_, with_the_tiny_list) = launch(&classic_game(&seed), &typed);
+
+    assert!(output.status.success());
+    assert!(stderr(&output).is_empty());
+    let shown = stdout(&output);
+    let screens = screens(&shown);
+    assert!(!screens[0].contains("Refused"));
+    assert!(screens[1].starts_with("Player 1 played QI 22, for 22 points.\n"));
+    assert!(with_the_tiny_list.contains("Refused: QI is not in the word list.\n"));
+    assert!(!with_the_tiny_list.contains("Player 1 played"));
+}
+
+// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
+#[test]
+fn a_plain_text_word_list_still_loads() {
+    let words = word_list::load(&fixture("small-words.txt")).unwrap();
+    let typed = script(&[&["place C4 across COAT", "place C4 across CAT"], &[]]);
+
+    let (outcome, shown) = launch(&small_game(&small_seed()), &typed);
+
+    assert!(matches!(words, Words::Text(_)));
+    assert_eq!(words.identity(), None);
+    assert!(!words.contains("COAT"));
+    assert!(
+        word_list::load(&outside(SHIPPED_WORDS))
+            .unwrap()
+            .contains("COAT")
+    );
+    assert!(outcome.is_ok());
+    let screens = screens(&shown);
+    assert!(screens[0].contains("Refused: COAT is not in the word list.\n"));
+    assert!(screens[1].starts_with("Player 1 played CAT 10, for 10 points.\n"));
+}
+
+// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
+#[test]
+fn a_damaged_compiled_list_is_reported() {
+    let whole = std::fs::read(outside(SHIPPED_WORDS)).unwrap();
+    let cut = work_file("a_damaged_compiled_list_is_reported.vwl");
+    std::fs::write(&cut, &whole[..whole.len() / 2]).unwrap();
+    let args = [
+        "--ruleset".to_owned(),
+        text(&outside("data/classic.json")),
+        "--words".to_owned(),
+        text(&cut),
+    ];
+
+    let output = program(&args, "\npass\n");
+    let refusal = word_list::load(&cut).unwrap_err();
+
+    assert!(!output.status.success());
+    let message = stderr(&output);
+    assert!(message.contains(&text(&cut)), "{message}");
+    assert!(message.contains("the body is cut short"), "{message}");
+    assert!(!message.contains("panicked"), "{message}");
+    assert!(stdout(&output).is_empty());
+    assert!(matches!(
+        refusal,
+        WordListError::Invalid {
+            problem: WordListProblem::Compiled(FormatError::TruncatedBody),
+            ..
+        }
+    ));
+    assert!(refusal.to_string().contains(&text(&cut)));
+}
+
+// spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
+#[test]
+fn a_word_list_file_is_compiled_only_when_it_starts_with_the_magic() {
+    let whole = std::fs::read(outside(SHIPPED_WORDS)).unwrap();
+    let mut other_format = whole.clone();
+    other_format[8] = 2;
+    let mut text_first = b"CAT\n".to_vec();
+    text_first.extend(&whole);
+
+    assert!(matches!(Words::parse(&whole), Ok(Words::Compiled(_))));
+    assert_eq!(
+        Words::parse(&other_format),
+        Err(WordListProblem::Compiled(FormatError::UnsupportedFormat {
+            found: 2
+        }))
+    );
+    assert_eq!(
+        Words::parse(&whole[..17]),
+        Err(WordListProblem::Compiled(FormatError::TruncatedBody))
+    );
+    assert_eq!(Words::parse(&text_first), Err(WordListProblem::NotText));
+    assert_eq!(Words::parse(&[0xff, 0xfe]), Err(WordListProblem::NotText));
+    assert_eq!(
+        Words::parse(b"cat\ndog\n"),
+        Ok(Words::Text(WordList::parse("CAT\nDOG").unwrap()))
+    );
+    assert_eq!(
+        Words::parse(b"cat\nnot a word\n"),
+        Err(WordListProblem::NotOneWord { line: 2 })
+    );
 }
 
 // spec: terminal-game/the-terminal-game-loads-its-ruleset-and-word-list-from-files
@@ -328,6 +456,7 @@ fn a_blank_is_typed_with_its_letter() {
         2,
         small_seed(),
         &word_list::load(&fixture("small-words.txt")).unwrap(),
+        None,
         Cursor::new(typed.as_bytes()),
         &mut shown,
     )
@@ -659,7 +788,7 @@ fn the_options_choose_the_files_the_people_and_the_seed() {
         Options {
             seed: None,
             ruleset: PathBuf::from("data/classic.json"),
-            words: PathBuf::from("data/test-words.txt"),
+            words: PathBuf::from("data/words/vyrds-words-1.vwl"),
             players: 2,
         }
     );
@@ -814,4 +943,69 @@ fn the_seed_is_not_shown_before_the_end() {
     assert!(finished.find(&hex).unwrap() > finished.find("The game is over").unwrap());
     assert!(!unfinished.contains(&hex));
     assert!(!unfinished.to_lowercase().contains("seed"));
+}
+
+// spec: terminal-game/the-terminal-game-names-the-word-list-it-used
+#[test]
+fn a_compiled_list_is_named_at_the_end() {
+    let seed = seed(3);
+    let hash = shipped_words_hash();
+    let named = format!("Word list: version 1, sha256 {hash}\n");
+
+    let (outcome, shown) = launch(&real_game(&seed), &passes(4));
+    let by_default =
+        program_with_default_files(&["--seed".to_owned(), seed_hex(&seed)], &passes(4));
+
+    assert!(outcome.is_ok());
+    let screens = screens(&shown);
+    let last = screens[4];
+    assert!(last.contains("The game is over"));
+    assert_eq!(last.matches(&named).count(), 1, "{last}");
+    assert!(last.ends_with(&format!("{named}Seed: {}\n", seed_hex(&seed))));
+    assert_eq!(shown.matches("Word list").count(), 1);
+    assert!(by_default.status.success());
+    assert_eq!(stdout(&by_default), shown);
+}
+
+// spec: terminal-game/the-terminal-game-names-the-word-list-it-used
+#[test]
+fn a_plain_text_list_has_no_version() {
+    let seed = small_seed();
+    let typed = script(&[
+        &["place C4 across CAT"],
+        &["place D4 down ANT"],
+        &["place E4 down TO"],
+    ]);
+
+    let (outcome, shown) = launch(&small_game(&seed), &typed);
+    let (_, with_the_tiny_list) = launch(&classic_game(&seed), &passes(4));
+
+    assert!(outcome.is_ok());
+    let screens = screens(&shown);
+    let named = "Word list: a plain text list, which has no version\n";
+    assert!(screens[3].contains("The game is over"));
+    assert!(screens[3].ends_with(&format!("{named}Seed: {}\n", seed_hex(&seed))));
+    assert_eq!(shown.matches("Word list").count(), 1);
+    assert!(!shown.contains("sha256"));
+    assert!(with_the_tiny_list.contains(named));
+}
+
+// spec: terminal-game/the-terminal-game-names-the-word-list-it-used
+#[test]
+fn the_word_list_is_not_named_before_the_end() {
+    let typed = script(&[
+        &["place C4 across CAT"],
+        &["help", "place D4 down ANT"],
+        &[],
+    ]);
+
+    let (_, plain_text) = launch(&small_game(&small_seed()), &typed);
+    let (_, compiled) = launch(&real_game(&seed(3)), &passes(3));
+
+    for unfinished in [plain_text, compiled] {
+        assert!(unfinished.ends_with("The input ended before the game did. Goodbye.\n"));
+        assert!(!unfinished.contains("Word list"));
+        assert!(!unfinished.contains("sha256"));
+        assert!(!unfinished.contains(&shipped_words_hash()));
+    }
 }

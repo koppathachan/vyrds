@@ -10,10 +10,13 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 anyhow = "1"
+brotli = { version = "9", features = ["portable-float"] }
 getrandom = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.11"
 thiserror = "2"
+vyrds-lexicon = { path = "crates/lexicon" }
 vyrds-rules = { path = "crates/rules" }
 
 [workspace.lints.rust]
@@ -22,3 +25,15 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+
+[profile.dev.package.brotli]
+opt-level = 3
+
+[profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+[profile.dev.package.alloc-no-stdlib]
+opt-level = 3
+
+[profile.dev.package.alloc-stdlib]
+opt-level = 3

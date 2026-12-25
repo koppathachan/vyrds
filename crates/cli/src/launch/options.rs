@@ -6,7 +6,7 @@ use vyrds_rules::Seed;
 use super::OptionsError;
 
 pub const DEFAULT_RULESET: &str = "data/classic.json";
-pub const DEFAULT_WORDS: &str = "data/test-words.txt";
+pub const DEFAULT_WORDS: &str = "data/words/vyrds-words-1.vwl";
 pub const DEFAULT_PLAYERS: usize = 2;
 
 /// The text `--help` prints.
@@ -17,7 +17,8 @@ Usage: vyrds [options]
 
   --players <2|3|4>   how many people play (default 2)
   --ruleset <path>    the ruleset file (default data/classic.json)
-  --words <path>      the word list, one word per line (default data/test-words.txt)
+  --words <path>      the word list: a compiled list, or text with one word per
+                      line (default data/words/vyrds-words-1.vwl)
   --seed <hex>        64 hex digits that fix the order of the bag (default: random)
   --help              show this text
 

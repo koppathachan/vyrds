@@ -17,6 +17,7 @@ getrandom = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+vyrds-lexicon = { workspace = true }
 vyrds-rules = { workspace = true }
 
 [lints]
