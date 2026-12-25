@@ -21,6 +21,7 @@ This repository holds the game itself, with no tie to any app that shows it.
 | `flutter/vyrds_ui` | The game widget: a pure Dart package with the board, the rack and the game screen, behind an abstract `GameBackend` | Built |
 | `flutter/vyrds_ui/example` | A small iOS and Android app that plays a real game against a local server through the bridge | Built |
 | `data` | Board layout, tile set and word list as data files | Built |
+| `deploy` | Files for running the server as its own systemd service: unit, system user, settings template, note. Placeholders only | Built |
 | `openspec` | Specs and changes | |
 
 ## Rules of the house
@@ -70,6 +71,8 @@ cargo run -p vyrds-server --example script_client -- --address https://127.0.0.1
 ```
 
 The settings are described in `crates/server/vyrds-server.example.toml`. There is no plaintext mode.
+
+To run it as a service of its own, see [deploy/README.md](deploy/README.md). Nothing in this repository deploys it.
 
 ## Client, widget and example app
 

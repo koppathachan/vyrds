@@ -10,6 +10,8 @@ context: |
   between players, the preview of a move, one seat's session over TLS. flutter/vyrds_ui is the game widget, a pure Dart package
   behind an abstract GameBackend; flutter/vyrds_ui/example is a small app that plays through crates/bridge (vyrds-bridge,
   flutter_rust_bridge 2.12.0, generated bindings committed, the one crate where unsafe is allowed).
+  deploy/ holds the files for running the server as its own systemd service, with placeholders only: no address, port or
+  host name of a deployment is ever written in this repo.
   Layering: this repo never depends on vyajena code or on OpenMLS. crates/rules has no dependencies at all
   (no third-party crates, no other workspace crate) and does no I/O: no network, clock, storage or crypto, and no
   randomness other than the seed it is given. A player is an index, never an identity.
