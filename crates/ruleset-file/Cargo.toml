@@ -1,0 +1,17 @@
+[package]
+name = "vyrds-ruleset-file"
+version = "0.1.0"
+description = "The Vyrds ruleset data file: JSON read into the plain values the rules crate takes"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+vyrds-rules = { workspace = true }
+
+[lints]
+workspace = true

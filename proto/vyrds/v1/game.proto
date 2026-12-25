@@ -1,0 +1,182 @@
+syntax = "proto3";
+
+package vyrds.v1;
+
+// A tile in a rack. A blank has an empty letter.
+message Tile {
+  string letter = 1;
+  bool blank = 2;
+}
+
+// One tile on one cell. Row 0 is the top row and column 0 the leftmost.
+// A blank carries the letter it stands for.
+message Placement {
+  uint32 row = 1;
+  uint32 col = 2;
+  string letter = 3;
+  bool blank = 4;
+}
+
+// The multipliers of one board cell. A plain cell has 1 and 1.
+message CellBonus {
+  uint32 letter = 1;
+  uint32 word = 2;
+}
+
+message BoardRow {
+  repeated CellBonus cells = 1;
+}
+
+message LetterSpec {
+  string letter = 1;
+  uint32 count = 2;
+  uint32 points = 3;
+}
+
+// The ruleset of a game as plain values: board, tile set, rack size and
+// the all-tiles bonus. The order of the letters is part of the game.
+message Ruleset {
+  repeated BoardRow board = 1;
+  repeated LetterSpec letters = 2;
+  uint32 blanks = 3;
+  uint32 rack_size = 4;
+  uint32 all_tiles_bonus = 5;
+}
+
+// The identity of a word list: its version and the SHA-256 of its file.
+message WordListId {
+  uint32 version = 1;
+  bytes hash = 2;
+}
+
+enum GameState {
+  GAME_STATE_UNSPECIFIED = 0;
+  // Not every seat is taken yet.
+  GAME_STATE_WAITING = 1;
+  GAME_STATE_ACTIVE = 2;
+  GAME_STATE_ENDED = 3;
+}
+
+// What every seat may know of a seat. The name is bytes the players
+// encrypted between themselves; the server cannot read it.
+message Seat {
+  bool joined = 1;
+  bytes name = 2;
+  int32 score = 3;
+}
+
+message PlaceMove {
+  repeated Placement placements = 1;
+}
+
+message ExchangeMove {
+  repeated Tile tiles = 1;
+}
+
+message PassMove {}
+
+message ResignMove {}
+
+// What a seat does with a turn.
+message Move {
+  oneof kind {
+    PlaceMove place = 1;
+    ExchangeMove exchange = 2;
+    PassMove pass = 3;
+    ResignMove resign = 4;
+  }
+}
+
+message ScoredWord {
+  string word = 1;
+  uint32 row = 2;
+  uint32 col = 3;
+  bool across = 4;
+  uint32 score = 5;
+}
+
+message PlaceRecord {
+  repeated Placement placements = 1;
+  repeated ScoredWord words = 2;
+  uint32 score = 3;
+}
+
+// An exchange as the other seats see it: how many tiles, never which.
+message ExchangeRecord {
+  uint32 count = 1;
+}
+
+// An accepted move as every seat may see it.
+message MoveRecord {
+  uint32 seat = 1;
+  oneof kind {
+    PlaceRecord place = 2;
+    ExchangeRecord exchange = 3;
+    PassMove pass = 4;
+    ResignMove resign = 5;
+  }
+}
+
+message GameResult {
+  repeated int32 final_scores = 1;
+  repeated uint32 winners = 2;
+  optional uint32 went_out = 3;
+  optional uint32 resigned = 4;
+}
+
+// A game as one seat sees it: the whole table, and that seat's rack only.
+message GameView {
+  bytes game_id = 1;
+  GameState state = 2;
+  // The seat this view was made for.
+  uint32 seat = 3;
+  repeated Seat seats = 4;
+  repeated Placement board = 5;
+  repeated Tile rack = 6;
+  uint32 bag_count = 7;
+  uint32 to_move = 8;
+  // The number of moves accepted so far.
+  uint32 move_number = 9;
+  repeated MoveRecord history = 10;
+  GameResult result = 11;
+  WordListId word_list = 12;
+  bytes ruleset_hash = 13;
+}
+
+enum MoveRefusalReason {
+  MOVE_REFUSAL_REASON_UNSPECIFIED = 0;
+  MOVE_REFUSAL_REASON_NOT_STARTED = 1;
+  MOVE_REFUSAL_REASON_GAME_OVER = 2;
+  MOVE_REFUSAL_REASON_NOT_YOUR_TURN = 3;
+  // The move number in the request is not the game's.
+  MOVE_REFUSAL_REASON_STALE = 4;
+  MOVE_REFUSAL_REASON_NO_TILES = 5;
+  MOVE_REFUSAL_REASON_OFF_BOARD = 6;
+  MOVE_REFUSAL_REASON_OCCUPIED = 7;
+  MOVE_REFUSAL_REASON_DUPLICATE_CELL = 8;
+  MOVE_REFUSAL_REASON_NOT_ONE_LINE = 9;
+  MOVE_REFUSAL_REASON_GAP = 10;
+  MOVE_REFUSAL_REASON_MISSES_CENTRE = 11;
+  MOVE_REFUSAL_REASON_FIRST_MOVE_TOO_SHORT = 12;
+  MOVE_REFUSAL_REASON_NOT_CONNECTED = 13;
+  MOVE_REFUSAL_REASON_UNKNOWN_LETTER = 14;
+  MOVE_REFUSAL_REASON_NO_WORD_FORMED = 15;
+  MOVE_REFUSAL_REASON_NOT_A_WORD = 16;
+  MOVE_REFUSAL_REASON_TOO_MANY_TILES = 17;
+  MOVE_REFUSAL_REASON_NOT_IN_RACK = 18;
+  MOVE_REFUSAL_REASON_EXCHANGE_EMPTY = 19;
+  MOVE_REFUSAL_REASON_BAG_TOO_LOW = 20;
+  MOVE_REFUSAL_REASON_MALFORMED = 21;
+}
+
+// Why a move was refused. The game is exactly as it was.
+message MoveRefusal {
+  MoveRefusalReason reason = 1;
+  // The word at fault, for NOT_A_WORD.
+  string word = 2;
+  // The cell at fault, where the reason names one.
+  optional uint32 row = 3;
+  optional uint32 col = 4;
+  // The reason as an English sentence.
+  string detail = 5;
+}

@@ -18,6 +18,7 @@ vyrds-lexicon = { workspace = true }
 
 [dev-dependencies]
 sha2 = { workspace = true }
+tempfile = { workspace = true }
 vyrds-rules = { workspace = true }
 
 [lints]

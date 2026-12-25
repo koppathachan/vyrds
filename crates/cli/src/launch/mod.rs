@@ -9,7 +9,7 @@ use std::io::{BufRead, Write};
 
 use vyrds_rules::Seed;
 
-use crate::{ruleset_file, table, word_list};
+use crate::{table, word_list};
 
 pub use error::{LaunchError, OptionsError};
 pub use options::{
@@ -34,7 +34,7 @@ where
         }
         Invocation::Play(options) => options,
     };
-    let ruleset = ruleset_file::load(&options.ruleset)?;
+    let ruleset = vyrds_ruleset_file::load(&options.ruleset)?;
     let words = word_list::load(&options.words)?;
     let seed = match options.seed {
         Some(seed) => seed,

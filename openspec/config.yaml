@@ -4,7 +4,9 @@ context: |
   Product: Vyrds, an English tile word game: a rules engine, a word list, a server and a client. Apache-2.0.
   Stack: Rust Cargo workspace (edition 2024), crates under crates/. crates/rules (package vyrds-rules) is the pure rulebook.
   crates/lexicon (vyrds-lexicon) is the word list: one compact file, its identity, lookups. crates/wordtool builds it from data/words.
-  Planned, not built yet: crates/server, crates/client, crates/bridge, proto/vyrds/v1, flutter/vyrds_ui.
+  proto/vyrds/v1 is the wire contract; crates/proto (vyrds-proto) holds its committed generated code. crates/server (vyrds-server) is
+  the referee: tonic over TLS, SQLite, no accounts, a seat is one Ed25519 key per game. crates/ruleset-file reads data/classic.json.
+  Planned, not built yet: crates/client, crates/bridge, flutter/vyrds_ui.
   Layering: this repo never depends on vyajena code or on OpenMLS. crates/rules has no dependencies at all
   (no third-party crates, no other workspace crate) and does no I/O: no network, clock, storage or crypto, and no
   randomness other than the seed it is given. A player is an index, never an identity.

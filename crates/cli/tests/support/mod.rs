@@ -9,8 +9,9 @@ use std::io::{Cursor, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use tempfile::TempDir;
+use vyrds_cli::LaunchError;
 use vyrds_cli::table::CLEAR_SCREEN;
-use vyrds_cli::{LaunchError, ruleset_file};
 use vyrds_rules::{Game, Ruleset, Seed, Tile};
 
 /// The files outside this crate that its tests read. A test reaches them
@@ -56,11 +57,11 @@ pub fn text(path: &Path) -> String {
 }
 
 pub fn classic() -> Ruleset {
-    ruleset_file::load(&outside("data/classic.json")).expect("the classic file loads")
+    vyrds_ruleset_file::load(&outside("data/classic.json")).expect("the classic file loads")
 }
 
 pub fn small() -> Ruleset {
-    ruleset_file::load(&fixture("small.json")).expect("the small fixture loads")
+    vyrds_ruleset_file::load(&fixture("small.json")).expect("the small fixture loads")
 }
 
 /// The options that start a game on the small fixture ruleset and word list.
@@ -117,11 +118,14 @@ pub fn shipped_words_hash() -> String {
     hex.to_owned()
 }
 
-/// A file for one test, under Cargo's folder for test files.
-pub fn work_file(name: &str) -> PathBuf {
-    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join("vyrds-cli");
-    std::fs::create_dir_all(&folder).expect("the work folder is made");
-    folder.join(name)
+/// A fresh, empty folder for one test, under Cargo's folder for test files.
+/// Its name is its own, so two test runs at once never share it, and it is
+/// removed when the value is dropped.
+pub fn work_folder() -> TempDir {
+    tempfile::Builder::new()
+        .prefix("vyrds-cli-")
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("the work folder is made")
 }
 
 /// What people type, one turn after another: each turn is an Enter to take

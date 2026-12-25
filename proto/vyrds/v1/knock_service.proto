@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package vyrds.v1;
+
+// Implemented by whoever wakes a player's phone. The Vyrds server calls it
+// when a seat's turn begins, with the handle that seat registered and
+// nothing else.
+service KnockService {
+  rpc Knock(KnockRequest) returns (KnockResponse);
+}
+
+message KnockRequest {
+  bytes handle = 1;
+}
+
+message KnockResponse {}

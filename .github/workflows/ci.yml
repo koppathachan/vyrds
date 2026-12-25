@@ -39,3 +39,17 @@ jobs:
 
       - name: rules crate has no dependencies
         run: test "$(cargo tree -p vyrds-rules --locked | wc -l)" -eq 1
+
+  proto:
+    name: buf lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          version: 1.50.0
+          setup_only: true
+
+      - name: buf lint
+        run: buf lint

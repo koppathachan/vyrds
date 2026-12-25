@@ -2,7 +2,7 @@ mod support;
 
 use support::{
     AnyWord, across, cells, classic, from_rack, game_where, holds, pass, play, play_from_rack,
-    seed, small_ruleset, stored_game, word_list,
+    resign, seed, small_ruleset, stored_game, word_list,
 };
 use vyrds_rules::{
     Game, Move, MoveError, Outcome, Placement, PlacementError, ReplayError, StartError, Tile,
@@ -215,4 +215,67 @@ fn a_player_index_that_is_not_in_the_game_is_refused() {
     assert_eq!(error, MoveError::NoSuchPlayer { player: 2 });
     assert_eq!(error.to_string(), "the game has no player 2");
     assert_eq!(game, before);
+}
+
+// spec: game-replay/players-move-in-turn
+#[test]
+fn a_resignation_out_of_turn_is_accepted() {
+    let mut game = Game::new(classic(), 2, seed(13)).unwrap();
+    assert_eq!(game.to_move(), 0);
+
+    let outcome = game.apply(1, &Move::Resign, &AnyWord);
+
+    assert_eq!(outcome, Ok(Outcome::Resigned));
+    let result = game.result().unwrap();
+    assert_eq!(result.resigned, Some(1));
+    assert_eq!(result.winners, [0]);
+}
+
+// spec: game-replay/players-move-in-turn
+#[test]
+fn a_resignation_in_turn_is_accepted() {
+    let mut game = Game::new(classic(), 3, seed(13)).unwrap();
+    pass(&mut game, 1);
+    assert_eq!(game.to_move(), 1);
+
+    let outcome = game.apply(1, &Move::Resign, &AnyWord);
+
+    assert_eq!(outcome, Ok(Outcome::Resigned));
+    assert_eq!(game.result().unwrap().resigned, Some(1));
+}
+
+// spec: game-replay/players-move-in-turn
+#[test]
+fn a_resignation_by_a_player_who_is_not_in_the_game_is_refused() {
+    let mut game = Game::new(classic(), 2, seed(13)).unwrap();
+    let before = game.clone();
+
+    let outcome = game.apply(2, &Move::Resign, &AnyWord);
+
+    assert_eq!(outcome, Err(MoveError::NoSuchPlayer { player: 2 }));
+    assert!(game.result().is_none());
+    assert_eq!(game, before);
+}
+
+// spec: game-replay/players-move-in-turn
+#[test]
+fn a_resigned_game_replays() {
+    let (seed, mut live, mut moves) = stored_game();
+    let out_of_turn = (live.to_move() + 1) % live.players();
+    moves.push(resign(&mut live, out_of_turn));
+
+    let replayed = Game::replay(classic(), 2, seed, &moves, &AnyWord).unwrap();
+
+    assert_eq!(live.result().unwrap().resigned, Some(out_of_turn));
+    assert_eq!(replayed.result(), live.result());
+    assert_eq!(replayed, live);
+    let mut one_more = moves.clone();
+    one_more.push((0, Move::Pass));
+    assert_eq!(
+        Game::replay(classic(), 2, seed, &one_more, &AnyWord),
+        Err(ReplayError::Move {
+            index: moves.len(),
+            error: MoveError::GameOver
+        })
+    );
 }

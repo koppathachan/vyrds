@@ -12,10 +12,12 @@ This repository holds the game itself, with no tie to any app that shows it.
 | `crates/cli` | The terminal game (`vyrds-cli`, program `vyrds`): a hot-seat game for two to four people | Built |
 | `crates/lexicon` | The word list (`vyrds-lexicon`): one compact file, its identity, lookups, pinning, the word report record | Built |
 | `crates/wordtool` | The word list build tool (`vyrds-wordtool`) | Built |
-| `crates/server` | The game server and referee | Planned |
+| `crates/ruleset-file` | The ruleset file reader (`vyrds-ruleset-file`): `data/classic.json` to plain values | Built |
+| `crates/proto` | The generated code for `vyrds.v1` (`vyrds-proto`), the bytes a seat signs, conversions to rules values | Built |
+| `crates/server` | The game server and referee (`vyrds-server`): gRPC over TLS, SQLite, no accounts | Built |
 | `crates/client` | What an app uses to talk to the server | Planned |
 | `crates/bridge` | Rust-to-Dart glue for the example app | Planned |
-| `proto/vyrds/v1` | The wire contract | Planned |
+| `proto/vyrds/v1` | The wire contract: the game service and the knock service | Built |
 | `flutter/vyrds_ui` | The game widget | Planned |
 | `data` | Board layout, tile set and word list as data files | Built |
 | `openspec` | Specs and changes | |
@@ -42,11 +44,39 @@ Each person presses Enter to take their turn, then types one command:
 | `place F8 across HORN` | Puts tiles on the board. The word is typed whole, with the letters already on the board; `down` goes down a column. A letter typed in lower case is played from a blank |
 | `exchange AE?` | Swaps tiles with the bag; `?` is a blank |
 | `pass` | Gives up the turn |
+| `resign` | Gives up the game: it ends for everyone, and the person who resigned cannot win it |
 | `help` | Shows the commands |
 
 Options: `--players <2|3|4>`, `--ruleset <path>`, `--words <path>`, `--seed <64 hex digits>`, `--help`. The seed and the word list's identity are printed when the game ends, so the game can be played again.
 
 The default word list is the real one, `data/words/vyrds-words-1.vwl`: 194,148 English words of 2 to 15 letters, built from the Wordnik wordlist (MIT) and Vyrds's own additions. `--words` also takes a plain text file with one word per line. See [data/words/README.md](data/words/README.md).
+
+## Server
+
+The server is the table and the referee: it holds the seed, the bag and every rack, checks each move, and stores the seed and the moves. It has no accounts; a seat is one public key made for one game.
+
+A local server, from the repository root:
+
+```sh
+cargo run -p vyrds-server -- dev-cert --out crates/server/local/tls
+cargo run -p vyrds-server -- serve --config crates/server/vyrds-server.example.toml
+```
+
+It prints the address it listens on. A scripted two-seat game against it:
+
+```sh
+cargo run -p vyrds-server --example script_client -- --address https://127.0.0.1:<port> --certificate crates/server/local/tls/cert.pem
+```
+
+The settings are described in `crates/server/vyrds-server.example.toml`. There is no plaintext mode.
+
+## Wire contract
+
+`proto/vyrds/v1` is linted with `buf lint`. The generated Rust code is committed in `crates/proto`; after a change to a proto file, rewrite it with:
+
+```sh
+VYRDS_UPDATE_GENERATED=1 cargo test -p vyrds-proto --test generated_code
+```
 
 ## Build
 
@@ -54,6 +84,7 @@ The default word list is the real one, `data/words/vyrds-words-1.vwl`: 194,148 E
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+buf lint
 ```
 
 ## Licence

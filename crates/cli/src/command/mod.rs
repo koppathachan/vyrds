@@ -17,6 +17,8 @@ Commands:
       Swap tiles with the bag, as in: exchange AE?   (? is a blank)
   pass
       Give up the turn.
+  resign
+      Give up the game. It ends for everyone, and you cannot win it.
   help
       Show this text.
 Short forms: p for place, x for exchange, a for across, d for down.
@@ -35,6 +37,7 @@ pub enum Command {
     },
     Exchange(Vec<Tile>),
     Pass,
+    Resign,
     Help,
 }
 
@@ -49,6 +52,7 @@ pub fn parse(line: &str) -> Result<Command, CommandError> {
         "place" | "p" => place(&rest),
         "exchange" | "x" => exchange(&rest),
         "pass" => alone(keyword, &rest, Command::Pass),
+        "resign" => alone(keyword, &rest, Command::Resign),
         "help" => alone(keyword, &rest, Command::Help),
         _ => Err(CommandError::Unknown {
             keyword: keyword.to_owned(),

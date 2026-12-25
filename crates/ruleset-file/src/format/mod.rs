@@ -1,9 +1,14 @@
+//! The text of a ruleset file, read into plain values. Nothing here
+//! touches a file.
+
+mod error;
+
 use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use vyrds_rules::{CellBonus, LetterSpec, RulesetSpec};
 
-use super::RulesetProblem;
+pub use error::RulesetProblem;
 
 const SUPPORTED_FORMAT: u64 = 1;
 

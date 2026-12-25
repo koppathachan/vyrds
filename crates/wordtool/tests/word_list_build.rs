@@ -328,9 +328,10 @@ fn the_same_sources_give_the_same_bytes() {
 // spec: word-list/the-compiled-word-list-is-one-compact-file
 #[test]
 fn the_build_command_writes_the_same_files_every_time() {
-    let folder = work_folder("the_build_command_writes_the_same_files_every_time");
+    let work = work_folder();
+    let folder = work.path();
     write_sources(
-        &folder,
+        folder,
         "\"dog\"\n\"cat\"\n\"a\"\n\"emu\"\n",
         "# added\nzen\n",
         "# removed\nemu\n",
@@ -338,10 +339,10 @@ fn the_build_command_writes_the_same_files_every_time() {
     let out = folder.join("out.vwl");
     let hash_file = folder.join("out.vwl.sha256");
 
-    let (outcome, printed) = run(&build_args(&folder, "4"));
+    let (outcome, printed) = run(&build_args(folder, "4"));
     let first = fs::read(&out).unwrap();
     let first_hash_file = fs::read_to_string(&hash_file).unwrap();
-    let (again_outcome, printed_again) = run(&build_args(&folder, "4"));
+    let (again_outcome, printed_again) = run(&build_args(folder, "4"));
 
     assert!(outcome.is_ok(), "{outcome:?}");
     assert!(again_outcome.is_ok(), "{again_outcome:?}");
@@ -366,11 +367,12 @@ fn the_build_command_writes_the_same_files_every_time() {
 // spec: word-list/a-word-list-has-an-identity
 #[test]
 fn the_build_command_writes_a_hash_file_beside_the_list() {
-    let folder = work_folder("the_build_command_writes_a_hash_file_beside_the_list");
-    write_sources(&folder, "\"dog\"\n\"cat\"\n", "", "");
+    let work = work_folder();
+    let folder = work.path();
+    write_sources(folder, "\"dog\"\n\"cat\"\n", "", "");
     let out = folder.join("out.vwl");
 
-    let (outcome, _) = run(&build_args(&folder, "12"));
+    let (outcome, _) = run(&build_args(folder, "12"));
 
     assert!(outcome.is_ok(), "{outcome:?}");
     let bytes = fs::read(&out).unwrap();
@@ -387,9 +389,10 @@ fn the_build_command_writes_a_hash_file_beside_the_list() {
 // spec: word-list/the-word-list-is-built-from-a-base-list-additions-and-removals
 #[test]
 fn a_failed_build_names_the_file_and_the_line_and_writes_nothing() {
-    let folder = work_folder("a_failed_build_names_the_file_and_the_line_and_writes_nothing");
-    write_sources(&folder, "\"can\"\n\"cannot\"\n\"can't\"\n", "", "");
-    let args = build_args(&folder, "1");
+    let work = work_folder();
+    let folder = work.path();
+    write_sources(folder, "\"can\"\n\"cannot\"\n\"can't\"\n", "", "");
+    let args = build_args(folder, "1");
 
     let output = program(&args);
     let (in_process, printed) = run(&args);
@@ -415,11 +418,12 @@ fn a_failed_build_names_the_file_and_the_line_and_writes_nothing() {
 // spec: word-list/the-word-list-is-built-from-a-base-list-additions-and-removals
 #[test]
 fn a_missing_source_file_is_named() {
-    let folder = work_folder("a_missing_source_file_is_named");
+    let work = work_folder();
+    let folder = work.path();
     fs::write(folder.join("base.txt"), "\"cat\"\n").unwrap();
     fs::write(folder.join("additions.txt"), "").unwrap();
 
-    let (outcome, _) = run(&build_args(&folder, "1"));
+    let (outcome, _) = run(&build_args(folder, "1"));
 
     let reason = outcome.unwrap_err();
     assert!(matches!(reason, BuildError::Unreadable { .. }), "{reason}");
