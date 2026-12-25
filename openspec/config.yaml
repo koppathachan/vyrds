@@ -4,14 +4,18 @@ context: |
   Product: Vyrds, an English tile word game: a rules engine, a word list, a server and a client. Apache-2.0.
   Stack: Rust Cargo workspace (edition 2024), crates under crates/. crates/rules (package vyrds-rules) is the pure rulebook.
   crates/lexicon (vyrds-lexicon) is the word list: one compact file, its identity, lookups. crates/wordtool builds it from data/words.
-  proto/vyrds/v1 is the wire contract; crates/proto (vyrds-proto) holds its committed generated code. crates/server (vyrds-server) is
-  the referee: tonic over TLS, SQLite, no accounts, a seat is one Ed25519 key per game. crates/ruleset-file reads data/classic.json.
-  crates/client (vyrds-client) is what an app plays with: a seat key per game from a root secret, invites, names encrypted
-  between players, the preview of a move, one seat's session over TLS. flutter/vyrds_ui is the game widget, a pure Dart package
-  behind an abstract GameBackend; flutter/vyrds_ui/example is a small app that plays through crates/bridge (vyrds-bridge,
+  proto/vyrds/v1 is the wire contract; crates/proto (vyrds-proto) holds its committed generated code, with the gRPC client and
+  server behind the feature grpc. crates/referee (vyrds-referee) is the referee as a library: every decision, no I/O.
+  crates/server (vyrds-server) puts it behind tonic over TLS with SQLite, no accounts, a seat is one Ed25519 key per game.
+  crates/ruleset-file reads data/classic.json. crates/table (vyrds-table) is a snapshot and a move preview from view bytes.
+  crates/client (vyrds-client) is what an app plays with on a server: a seat key per game from a root secret, invites, names
+  encrypted between players, one seat's session over TLS. flutter/vyrds_ui is the game widget, a pure Dart package
+  behind an abstract GameBackend, with a ByteGameBackend that reads vyrds.v1 bytes; flutter/vyrds_ui/example is a small app that plays through crates/bridge (vyrds-bridge,
   flutter_rust_bridge 2.12.0, generated bindings committed, the one crate where unsafe is allowed).
   deploy/ holds the files for running the server as its own systemd service, with placeholders only: no address, port or
   host name of a deployment is ever written in this repo.
+  Embedding: a host carries the game over its own channel with vyrds-referee, vyrds-table and the default build of vyrds-proto;
+  their dependency trees never hold tonic, a TLS library, rcgen, rusqlite or tokio (docs/embedding.md).
   Layering: this repo never depends on vyajena code or on OpenMLS. crates/rules has no dependencies at all
   (no third-party crates, no other workspace crate) and does no I/O: no network, clock, storage or crypto, and no
   randomness other than the seed it is given. A player is an index, never an identity.
