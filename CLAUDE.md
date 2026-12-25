@@ -1,6 +1,6 @@
 # Vyrds
 
-An English tile word game. This repo holds the rules engine and, later, the word list, the server, the client and the Flutter widget. Work goes through OpenSpec changes and small pull requests; the owner approves every merge.
+An English tile word game. This repo holds the rules engine, the word list, the server, the client and the Flutter widget. Work goes through OpenSpec changes and small pull requests; the owner approves every merge.
 
 ## Layering (never break)
 
@@ -13,6 +13,9 @@ An English tile word game. This repo holds the rules engine and, later, the word
 - The board layout, tile counts and tile points are data in `data/`. They reach the rules crate as plain values; parsing a file belongs in another crate.
 - Arrows point one way: `rules` ← `lexicon` ← `proto` ← `server` / `client` ← `bridge`. A lower layer never imports a higher one. `ruleset-file` and `wordtool` read data files and sit beside `lexicon`; `rules` knows none of them.
 - The server keeps no account, no name in clear and no time. A seat is one public key made for one game.
+- The client derives each game's seat key from a root secret and the game id. The root secret never leaves the device and never reaches the server.
+- `flutter/vyrds_ui` is pure Dart with no dependency beyond the Flutter SDK. It talks only to its abstract `GameBackend`: it never imports the bridge, the example app or any host app.
+- `crates/bridge` is glue for the example app, with no game logic. It is the only crate where `unsafe` is allowed.
 
 ## Wording (trademark care)
 
@@ -40,6 +43,10 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 buf lint
 ```
+
+Where Flutter code changed, also run `flutter analyze` and `flutter test` in `flutter/vyrds_ui` and in `flutter/vyrds_ui/example`.
+
+The bridge's generated bindings are committed on both sides. After a change to the bridge's API, rewrite them with `flutter_rust_bridge_codegen generate` in `flutter/vyrds_ui/example`.
 
 The generated code in `crates/proto/src/generated` is committed. After a change under `proto/`, rewrite it with `VYRDS_UPDATE_GENERATED=1 cargo test -p vyrds-proto --test generated_code`.
 

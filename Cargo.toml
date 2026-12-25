@@ -10,9 +10,12 @@ license = "Apache-2.0"
 
 [workspace.dependencies]
 anyhow = "1"
+base64 = "0.23"
 brotli = { version = "9", features = ["portable-float"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 ed25519-dalek = "3"
 getrandom = "0.4"
+hkdf = "0.13"
 prost = "0.14"
 protoc-bin-vendored = "3"
 rcgen = "0.14"
@@ -30,10 +33,13 @@ tonic-prost = "0.14"
 tonic-prost-build = "0.14"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+vyrds-client = { path = "crates/client" }
 vyrds-lexicon = { path = "crates/lexicon" }
 vyrds-proto = { path = "crates/proto" }
 vyrds-rules = { path = "crates/rules" }
 vyrds-ruleset-file = { path = "crates/ruleset-file" }
+vyrds-server = { path = "crates/server" }
+zeroize = "1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

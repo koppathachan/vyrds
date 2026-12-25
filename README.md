@@ -15,10 +15,11 @@ This repository holds the game itself, with no tie to any app that shows it.
 | `crates/ruleset-file` | The ruleset file reader (`vyrds-ruleset-file`): `data/classic.json` to plain values | Built |
 | `crates/proto` | The generated code for `vyrds.v1` (`vyrds-proto`), the bytes a seat signs, conversions to rules values | Built |
 | `crates/server` | The game server and referee (`vyrds-server`): gRPC over TLS, SQLite, no accounts | Built |
-| `crates/client` | What an app uses to talk to the server | Planned |
-| `crates/bridge` | Rust-to-Dart glue for the example app | Planned |
+| `crates/client` | What an app uses to play (`vyrds-client`): a seat key per game, invites, names between players, the preview of a move, one seat's session over TLS | Built |
+| `crates/bridge` | Rust-to-Dart glue for the example app (`vyrds-bridge`, `flutter_rust_bridge` 2.12.0); the one crate where `unsafe` is allowed | Built |
 | `proto/vyrds/v1` | The wire contract: the game service and the knock service | Built |
-| `flutter/vyrds_ui` | The game widget | Planned |
+| `flutter/vyrds_ui` | The game widget: a pure Dart package with the board, the rack and the game screen, behind an abstract `GameBackend` | Built |
+| `flutter/vyrds_ui/example` | A small iOS and Android app that plays a real game against a local server through the bridge | Built |
 | `data` | Board layout, tile set and word list as data files | Built |
 | `openspec` | Specs and changes | |
 
@@ -70,6 +71,22 @@ cargo run -p vyrds-server --example script_client -- --address https://127.0.0.1
 
 The settings are described in `crates/server/vyrds-server.example.toml`. There is no plaintext mode.
 
+## Client, widget and example app
+
+`crates/client` is what an app plays with. It derives one seat key per game from a root secret that never leaves the device, reads an invite (`vyrds1.…`: the game id, the join secret and a key for names), seals names so the server sees only opaque bytes, previews a move with the rules crate before sending it, and holds one seat's session over TLS.
+
+`flutter/vyrds_ui` is the game screen as a pure Dart package. It knows only its `GameBackend` interface; a host app implements that over its own bridge.
+
+`flutter/vyrds_ui/example` is a small app for iOS and Android that does so through `crates/bridge`. Two players share one device and play against a server on the same machine:
+
+```sh
+flutter/vyrds_ui/example/tool/local_server.sh
+cd flutter/vyrds_ui/example
+flutter run -d <device id> <the two --dart-define values the script printed>
+```
+
+See [flutter/vyrds_ui/example/README.md](flutter/vyrds_ui/example/README.md) for the integration test and for regenerating the bindings.
+
 ## Wire contract
 
 `proto/vyrds/v1` is linted with `buf lint`. The generated Rust code is committed in `crates/proto`; after a change to a proto file, rewrite it with:
@@ -86,6 +103,8 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 buf lint
 ```
+
+Where Flutter code changed, also `flutter analyze` and `flutter test` in `flutter/vyrds_ui` and in `flutter/vyrds_ui/example`.
 
 ## Licence
 

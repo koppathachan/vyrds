@@ -11,14 +11,14 @@
 //!   [`set_knock_handle`] decide.
 //! - [`Table`] is a stored game folded through the rules crate; every
 //!   answer is built from one.
-//! - [`refusal_for`] maps a refusal of the rules crate to its wire reason.
+//! - [`refusal_for`] maps a refusal of the rules crate to its wire reason;
+//!   it is the wire contract's table, which the client previews with too.
 //!
 //! Mapping a [`RefereeError`] to a transport status belongs to the service.
 
 mod decide;
 mod error;
 mod record;
-mod refusal;
 mod request;
 mod table;
 
@@ -31,6 +31,6 @@ pub use record::{
     Change, GAME_ID_LEN, GameId, GameRecord, HASH_LEN, JOIN_SECRET_LEN, MAX_HANDLE_LEN,
     MAX_NAME_LEN, PUBLIC_KEY_LEN, SEED_LEN, SIGNATURE_LEN, SeatRecord, StoredGame, StoredMove,
 };
-pub use refusal::{malformed, not_started, refusal_for, stale};
 pub use request::{JoinRequest, SeatBody, SeatRequest, read_join, read_seat_request, sha256};
 pub use table::{Knock, Table};
+pub use vyrds_proto::refusal::{malformed, not_started, refusal_for, stale};

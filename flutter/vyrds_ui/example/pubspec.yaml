@@ -1,0 +1,27 @@
+name: vyrds_ui_example
+description: "The example app of vyrds_ui: a real game against a local server."
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=3.44.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  vyrds_ui:
+    path: ../
+  vyrds_bridge:
+    path: rust_builder
+  flutter_rust_bridge: 2.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false

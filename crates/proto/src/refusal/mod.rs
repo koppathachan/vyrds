@@ -1,15 +1,22 @@
-use vyrds_proto::convert::ConvertError;
-use vyrds_proto::v1;
-use vyrds_proto::v1::MoveRefusalReason as Reason;
+//! The refusal of a move as the wire carries it: the one table from a
+//! refusal of the rules crate to its reason, the word or the cell at fault,
+//! and the rules crate's sentence.
+//!
+//! The server answers a refused move with it, and the client previews a
+//! move with it, so the two can never disagree about why a move is refused.
+
 use vyrds_rules::{Cell, MoveError, PlacementError};
+
+use crate::convert::ConvertError;
+use crate::v1;
+use crate::v1::MoveRefusalReason as Reason;
 
 /// The refusal for a move the rules crate refused: its reason, the word or
 /// the cell at fault where the rules name one, and the rules crate's
 /// sentence.
 ///
-/// The service checks the seat before the rules see a move, so the rules
-/// never report a player the game lacks; that refusal is given as
-/// `MALFORMED`.
+/// A seat is checked before the rules see its move, so the rules never
+/// report a player the game lacks; that refusal is given as `MALFORMED`.
 pub fn refusal_for(error: &MoveError) -> v1::MoveRefusal {
     let (reason, word, cell) = match error {
         MoveError::GameOver => (Reason::GameOver, None, None),
