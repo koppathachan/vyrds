@@ -22,6 +22,7 @@ class GameSnapshot {
     this.moveNumber = 0,
     this.lastMove,
     this.result,
+    this.watching = false,
   });
 
   final RulesetView ruleset;
@@ -40,7 +41,14 @@ class GameSnapshot {
   final LastMove? lastMove;
   final GameOutcome? result;
 
-  bool get isMyTurn => phase == GamePhase.active && toMove == seat;
+  /// True when the snapshot is shown to someone who holds no seat: [seat]
+  /// then means nothing, [rack] is empty and no move can be made.
+  final bool watching;
+
+  bool get isMyTurn => !watching && phase == GamePhase.active && toMove == seat;
+
+  /// True when the seat [index] is the one this snapshot was made for.
+  bool isOwnSeat(int index) => !watching && index == seat;
 
   @override
   bool operator ==(Object other) =>
@@ -48,6 +56,7 @@ class GameSnapshot {
       other is GameSnapshot &&
           other.phase == phase &&
           other.seat == seat &&
+          other.watching == watching &&
           other.bagCount == bagCount &&
           other.toMove == toMove &&
           other.moveNumber == moveNumber &&
@@ -71,11 +80,13 @@ class GameSnapshot {
     moveNumber,
     lastMove,
     result,
+    watching,
   );
 
   @override
   String toString() =>
-      'GameSnapshot(phase: ${phase.name}, seat: $seat, toMove: $toMove, '
+      'GameSnapshot(phase: ${phase.name}, seat: $seat, watching: $watching, '
+      'toMove: $toMove, '
       'moveNumber: $moveNumber, board: ${board.length} tiles, rack: $rack, '
       'bagCount: $bagCount)';
 }

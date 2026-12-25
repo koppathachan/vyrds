@@ -25,6 +25,32 @@ abstract interface class GameBackend {
 - A move that is not accepted completes with a `MoveRefusal`, not with an error. A failed link is `MoveRefusalReason.linkFailed`. A future that does fail is shown as a refused move.
 - The models (`GameSnapshot`, `RulesetView`, `SeatView`, `BoardTile`, `RackTile`, `TilePlacement`, `LastMove`, `GameOutcome`, `MovePreview`, `MoveResult`, `MoveRefusal` and their enums) are plain immutable classes with value equality. Rows and columns count from 0, top left first. A `RackTile` with a `letter` of null is a blank; a `SeatView` with a `name` of null is shown as "Player N".
 
+## A backend on bytes
+
+A host that already carries the game as bytes needs no mapping of its own. It implements `GameChannel` and gives the screen a `ByteGameBackend`:
+
+```dart
+abstract interface class GameChannel {
+  Future<Uint8List> get ruleset;
+  Stream<Uint8List> get views;
+  Future<Uint8List?> send(Uint8List move, int moveNumber);
+  Future<Uint8List?> preview(Uint8List move);
+}
+
+VyrdsGameScreen(backend: ByteGameBackend(channel, nameOf: nameOfSeat));
+```
+
+- Every run of bytes is a message of the wire contract `vyrds.v1`: `Ruleset` and `GameView` in, `Move` out, `MoveRefusal` and `MovePreview` back. The package reads and writes them itself (`lib/src/bytes`), with no dependency.
+- `send` completes with null or no bytes when the move was accepted, and with the refusal's bytes when it was not. It gets the move number of the view the move was made on.
+- `preview` is the one call that needs the host's Rust core (`Table::preview_bytes` of the crate `vyrds-table`). A host that answers null still plays; the screen then says the words will be checked when the move is played.
+- `nameOf` reads a seat's name from the bytes its view carries. Without it every seat is "Player N".
+- `ByteGameBackend(channel, watching: true)` is for someone who holds no seat: every snapshot has `watching` set, and the screen shows the table, no rack and no buttons.
+- Bytes that cannot be read are dropped and reported to `onUnreadable`; the screen keeps what it shows.
+
+The files in `test/fixtures/wire` are written by a Rust test from the Rust code's own encoding. The tests here read them, so the reader cannot drift from the contract unnoticed.
+
+See `docs/embedding.md` at the repository root for the whole path.
+
 ## Using the screen
 
 ```dart
@@ -75,6 +101,7 @@ An integration test can drive the screen through these keys. Rows, columns, seat
 | `ValueKey('blank-letter-<LETTER>')` | A letter in the blank's dialog, such as `blank-letter-E` |
 | `ValueKey('exchange-tile-<place>')` | A rack tile in the exchange picker; tap to pick or unpick |
 | `Key('waiting-message')` | A `Text`, shown while the game waits for players |
+| `Key('watching-message')` | A `Text`, shown in place of the rack and the buttons to someone who holds no seat |
 | `Key('loading-message')` | A `Text`, shown until the first snapshot comes |
 | `Key('result-panel')` | The result of an ended game |
 | `Key('result-headline')` | A `Text`: the winner, or the shared win |
@@ -91,4 +118,4 @@ flutter analyze
 flutter test
 ```
 
-The tests run on a fake backend (`test/support/fake_backend.dart`) and a copy of the classic ruleset (`test/support/fixtures.dart`); they read no file outside this folder. Each test names the requirement of the `game-widget` spec it covers in a `// spec: game-widget/<title-slug>` line above it.
+The tests run on a fake backend (`test/support/fake_backend.dart`), a fake channel (`test/support/fake_channel.dart`), a copy of the classic ruleset (`test/support/fixtures.dart`) and the wire fixtures (`test/fixtures/wire`); they read no file outside this folder. Each test names the requirement of the `game-widget` spec it covers in a `// spec: game-widget/<title-slug>` line above it.

@@ -110,6 +110,7 @@ GameSnapshot snapshotOf({
   int moveNumber = 0,
   LastMove? lastMove,
   GameOutcome? result,
+  bool watching = false,
 }) => GameSnapshot(
   ruleset: ruleset ?? classicRuleset,
   phase: phase,
@@ -122,4 +123,5 @@ GameSnapshot snapshotOf({
   moveNumber: moveNumber,
   lastMove: lastMove,
   result: result,
+  watching: watching,
 );

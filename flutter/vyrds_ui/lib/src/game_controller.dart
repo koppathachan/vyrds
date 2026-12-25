@@ -117,6 +117,9 @@ class GameController extends ChangeNotifier {
 
   bool get isActive => _snapshot?.phase == GamePhase.active;
 
+  /// The game is shown to someone who holds no seat.
+  bool get isWatching => _snapshot?.watching ?? false;
+
   /// A move is being sent and has no answer yet.
   bool get busy => _busy;
 
@@ -146,7 +149,7 @@ class GameController extends ChangeNotifier {
 
   bool get canPass => canMove;
 
-  bool get canResign => isActive && !_busy;
+  bool get canResign => isActive && !_busy && !isWatching;
 
   /// True when the tile [tileId] must be given a letter before it can go to
   /// the board: a blank that is still in the rack.
